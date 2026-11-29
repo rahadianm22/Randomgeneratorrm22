@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "better-design": {
+      "source": "marvkr/better-design",
+      "commit": "90c30f7dc3efa90da70b37674e8c9a012716d486",
+      "sourceType": "github",
+      "skillPath": "skills/better-design/SKILL.md",
+      "computedHash": "96dd2eba4b87c537e3736c34047e5c131957a126d46cb2991e187cb90fb4130c"
+    }
+  }
+}
