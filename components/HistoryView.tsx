@@ -31,7 +31,7 @@ export default function HistoryView({
         {briefs.length > 0 && (
           <button
             onClick={onClear}
-            className="text-sm text-muted underline underline-offset-4 hover:text-ember"
+            className="text-sm text-muted underline underline-offset-4 hover:text-fg"
           >
             {t.clearAll}
           </button>
@@ -43,7 +43,7 @@ export default function HistoryView({
           <p className="mb-5">{t.emptyHistory}</p>
           <button
             onClick={onDrawFirst}
-            className="rounded-xl bg-ink px-6 py-3 font-semibold text-white shadow-[4px_4px_0_var(--color-line)] transition-[transform,box-shadow] hover:-translate-x-px hover:-translate-y-px hover:shadow-[5px_5px_0_var(--color-line)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+            className="btn btn-primary"
           >
             {t.pullFirst}
           </button>
@@ -56,13 +56,11 @@ export default function HistoryView({
             <button
               key={brief.id}
               onClick={() => onSelect(brief)}
-              className={`flex gap-3.5 rounded-xl border bg-paper px-4 py-4 text-left transition-[border-color,background-color] hover:bg-natuna-soft/40 ${
-                brief.crazy ? "border-ember/60" : "border-line hover:border-natuna"
-              }`}
+              className="flex gap-3.5 rounded-xl border border-line bg-paper px-4 py-4 text-left transition-colors hover:border-input"
             >
               <span
-                className={`h-fit flex-none rounded-md px-2 py-0.5 text-sm font-semibold ${
-                  brief.crazy ? "bg-ember text-white" : "bg-natuna-soft text-muted"
+                className={`h-fit flex-none rounded px-2 py-0.5 text-sm font-semibold ${
+                  brief.crazy ? "bg-ember/10 text-ember" : "bg-wash text-muted"
                 }`}
               >
                 {brief.id}

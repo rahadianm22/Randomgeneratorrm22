@@ -57,72 +57,74 @@ export default function Home() {
 
   return (
     <>
-      <header className="no-print rounded-b-[2rem] bg-natuna pt-9 pb-[4.5rem] text-white sm:rounded-b-[2.5rem] sm:pt-12 sm:pb-20">
-        <div className="mx-auto max-w-[1000px] px-5 sm:px-8">
-          <div className="mb-5">
-            <span className="text-sm text-white/75">{t.credit}</span>
-          </div>
-          <h1 className="max-w-[18ch] text-4xl leading-[1.04] font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-            {t.title}
-          </h1>
-          <p className="mt-5 max-w-[54ch] text-[17px] leading-relaxed text-white/80">
-            {t.intro}
-          </p>
-          <div className="mt-8 flex flex-wrap items-stretch gap-3">
-            <DesignMdButton brief={brief} lang={lang} />
-            <PdfButton brief={brief} lang={lang} />
+      <header className="no-print border-b border-line bg-paper">
+        <div className="mx-auto flex max-w-[880px] items-center justify-between gap-4 px-4 py-3 sm:px-8">
+          <span className="text-base font-bold">{t.credit}</span>
+          <div className="flex items-center gap-2">
             <LangSwitch lang={lang} onChange={changeLang} />
             <ThemeToggle lang={lang} />
           </div>
         </div>
       </header>
 
-      <main className="print-area mx-auto -mt-[26px] max-w-[1000px] px-5 pb-20 sm:px-8">
-        <div className="tabbar-wrap no-print inline-flex gap-1 rounded-2xl border border-line bg-paper p-1 shadow-[0_18px_40px_-26px_rgba(19,26,58,0.5)]">
-          <button
-            onClick={() => setTab("main")}
-            className={`rounded-xl px-5 py-2.5 text-[15px] font-medium ${
-              tab === "main" ? "bg-ink text-white" : "text-muted"
-            }`}
-          >
-            {t.main}
-          </button>
-          <button
-            onClick={() => setTab("history")}
-            className={`rounded-xl px-5 py-2.5 text-[15px] font-medium ${
-              tab === "history" ? "bg-ink text-white" : "text-muted"
-            }`}
-          >
-            {t.history}{" "}
-            <span
-              className={`ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
-                tab === "history" ? "bg-white/25" : "bg-ember text-white"
+      <main className="print-area mx-auto max-w-[880px] px-4 pt-8 pb-16 sm:px-8 sm:pt-14 sm:pb-20 lg:pt-16">
+        <div className="no-print sm:w-fit">
+          <h1 className="text-[clamp(1.75rem,0.9rem+3vw,2.75rem)] leading-[1.15] font-bold tracking-tight text-balance sm:whitespace-nowrap sm:text-pretty">
+            {t.title}
+          </h1>
+          <p className="mt-3 text-[clamp(0.9375rem,0.85rem+0.4vw,1.125rem)] leading-relaxed text-pretty text-muted sm:mt-4 sm:w-0 sm:min-w-full">
+            {t.intro}
+          </p>
+        </div>
+
+        <div
+          role="tablist"
+          className="no-print mt-8 flex gap-6 border-b border-line sm:mt-10"
+        >
+          {(["main", "history"] as const).map((k) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={`-mb-px flex min-h-11 items-center gap-2 border-b-2 text-[15px] font-semibold transition-colors ${
+                tab === k
+                  ? "border-ink text-fg"
+                  : "border-transparent text-muted hover:text-fg"
               }`}
             >
-              {log.length}
-            </span>
-          </button>
+              {k === "main" ? t.main : t.history}
+              {k === "history" && (
+                <span className="rounded-full bg-wash px-2 text-xs font-semibold text-muted">
+                  {log.length}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
 
         {tab === "main" ? (
           <div className="mt-8">
-            <div className="no-print flex flex-wrap gap-3">
-              <button
-                onClick={() => draw(false)}
-                className="bg-ink rounded-xl px-6 py-3.5 text-[15.5px] font-semibold text-white shadow-[4px_4px_0_var(--color-line)] transition-[transform,box-shadow] hover:-translate-x-px hover:-translate-y-px hover:shadow-[5px_5px_0_var(--color-line)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
-              >
-                {t.pull}
-              </button>
-              <button
-                onClick={() => draw(true)}
-                className="bg-ember rounded-xl px-6 py-3.5 text-[15.5px] font-semibold text-white shadow-[4px_4px_0_var(--color-line)] transition-[transform,box-shadow] hover:-translate-x-px hover:-translate-y-px hover:shadow-[5px_5px_0_var(--color-line)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
-              >
-                {t.crazy}
-              </button>
+            <div className="no-print flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+                <button onClick={() => draw(false)} className="btn btn-primary">
+                  {t.pull}
+                </button>
+                <button
+                  onClick={() => draw(true)}
+                  className="btn btn-outline border-ember text-ember"
+                >
+                  {t.crazy}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
+                <DesignMdButton brief={brief} lang={lang} />
+                <PdfButton brief={brief} lang={lang} />
+              </div>
             </div>
 
             {brief && (
-              <div id="brief-export" className="mt-8 flex flex-col gap-6">
+              <div id="brief-export" className="mt-6 flex flex-col gap-5">
                 <div className="print-avoid-break">
                   <BriefCard brief={brief} lang={lang} />
                 </div>
@@ -150,6 +152,32 @@ export default function Home() {
           </div>
         )}
       </main>
+
+      <footer className="no-print border-t border-line bg-paper">
+        <div className="mx-auto flex max-w-[880px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-8">
+          <span className="text-sm text-muted">{t.footerBy}</span>
+          <a
+            href="https://rahadianm22.my.id"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-outline btn-sm"
+          >
+            {t.visitSite}
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4 flex-none"
+              aria-hidden="true"
+            >
+              <path d="M7 17 17 7M8 7h9v9" />
+            </svg>
+          </a>
+        </div>
+      </footer>
     </>
   );
 }

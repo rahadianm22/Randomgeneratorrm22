@@ -98,7 +98,7 @@ export default function PdfButton({
     <button
       onClick={handleClick}
       disabled={!brief || status === "busy"}
-      className="inline-flex items-center gap-2 rounded-xl border-2 border-white px-5 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-white hover:text-ink disabled:opacity-60"
+      className="btn btn-outline"
     >
       <svg
         viewBox="0 0 24 24"
@@ -107,7 +107,7 @@ export default function PdfButton({
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="h-4 w-4 flex-none"
+        className="h-4 w-4 flex-none max-[400px]:hidden"
       >
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
         <polyline points="7 10 12 15 17 10" />

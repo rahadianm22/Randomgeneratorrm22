@@ -37,16 +37,16 @@ export default function PRDPanel({ brief, lang }: { brief: Brief; lang: Lang }) 
 
   return (
     <section ref={ref} className="overflow-hidden rounded-2xl border border-line bg-paper">
-      <header className="flex flex-wrap items-center justify-between gap-3 bg-ink px-6 py-4 text-white">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
         <h2 className="text-lg font-bold">{t.fullBrief}</h2>
         <div className="ml-auto flex items-center gap-3">
-          <span className="text-sm text-white/60">
+          <span className="text-sm text-muted">
             {t.brief} {brief.id}
           </span>
           <button
             onClick={copy}
             data-no-capture="true"
-            className="no-print rounded-lg border border-white/40 px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-white hover:text-ink"
+            className="no-print btn btn-outline btn-sm"
           >
             {status === "copied"
               ? t.imageCopied

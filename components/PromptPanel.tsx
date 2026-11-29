@@ -30,7 +30,7 @@ export default function PromptPanel({
         <h2 className="text-lg font-bold">{t.promptTitle}</h2>
         <button
           onClick={copy}
-          className="no-print rounded-lg border border-fg px-3 py-1.5 text-sm transition-colors hover:bg-ink hover:text-white"
+          className="no-print btn btn-outline btn-sm"
         >
           {copied ? t.copied : t.copyPrompt}
         </button>

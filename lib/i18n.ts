@@ -7,7 +7,9 @@ export const LANGS: { code: Lang; label: string }[] = [
 
 export const ui = {
   en: {
-    credit: "Design by Rahadianm22",
+    credit: "Random Generator",
+    footerBy: "Design by rahadianm22.my.id",
+    visitSite: "Visit my website",
     title: "Stop choosing what to practise.",
     intro:
       "Pull a ticket. It gives you something to design, who it is for, how it should look, one rule you are not allowed to break, and a written brief you can hand straight to an AI.",
@@ -59,7 +61,9 @@ export const ui = {
     pullFirst: "Pull the first one",
   },
   id: {
-    credit: "Desain oleh Rahadianm22",
+    credit: "Random Generator",
+    footerBy: "Desain oleh rahadianm22.my.id",
+    visitSite: "Kunjungi webku",
     title: "Tak perlu bingung mau latihan apa.",
     intro:
       "Tarik satu tiket. Kamu akan dapat soal untuk didesain, siapa penggunanya, tampilan yang diinginkan, satu aturan yang tidak boleh dilanggar, dan brief tertulis yang bisa langsung diberikan ke AI.",

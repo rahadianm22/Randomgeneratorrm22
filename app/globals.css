@@ -1,18 +1,51 @@
 @import "tailwindcss";
 
+/* Natuna Digilab Foundation Design System v1.1 (natunadigilab.vercel.app).
+   Semantic roles map to its --color-role-* tokens; old token names are kept
+   so components do not change. */
 @theme {
-  --color-ink: #131a3a;
-  --color-fg: #131a3a;
-  --color-paper: #ffffff;
-  --color-wash: #eef1fb;
-  --color-natuna: #2b4eff;
-  --color-natuna-deep: #1d35c4;
-  --color-natuna-soft: #e6ebff;
-  --color-ember: #ff6b2c;
-  --color-line: #c9cee4;
-  --color-muted: #6b7398;
+  /* primitives */
+  --color-blue-50: #e5f3ff;
+  --color-blue-100: #d1e9ff;
+  --color-blue-200: #9aceff;
+  --color-blue-400: #359dff;
+  --color-blue-600: #0274e0;
+  --color-blue-800: #015099;
+  --color-blue-900: #013566;
+  --color-tomato-800: #993c2d;
+  --color-tomato-900: #66281e;
+  --color-gray-50: #f1f5f9;
+  --color-gray-200: #d0d5dd;
+  --color-gray-600: #4b5565;
+  --color-gray-900: #19212e;
+  --color-signal: #c6f432;
+
+  /* roles (light) */
+  --color-ink: #015099; /* bg/brand: primary action, white text */
+  --color-fg: #19212e; /* text/primary */
+  --color-paper: #ffffff; /* bg/surface */
+  --color-wash: #f1f5f9; /* page canvas, one step under surface */
+  --color-natuna: #0274e0; /* border/focus */
+  --color-natuna-deep: #015099; /* text/link */
+  --color-natuna-soft: #d1e9ff; /* info badge fill */
+  --color-ember: #993c2d; /* Tomato 800: second brand, used for text and tints only */
+  --color-input: #697586; /* border/input */
+  --color-line: #d0d5dd; /* border/default */
+  --color-muted: #4b5565; /* text/tertiary */
 
   --font-sans: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+
+  /* radius: sm 4 badges, md 8 controls, xl 16 cards, 2xl 24 sheets */
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+
+  /* two stacked layers, ink at 6 to 15% */
+  --shadow-sm: 0 1px 2px rgba(25, 33, 46, 0.06), 0 2px 4px rgba(25, 33, 46, 0.1);
+  --shadow-md: 0 2px 4px rgba(25, 33, 46, 0.08), 0 4px 8px rgba(25, 33, 46, 0.12);
+  --shadow-lg: 0 4px 8px rgba(25, 33, 46, 0.1), 0 10px 20px rgba(25, 33, 46, 0.15);
+  --shadow-xl: 0 8px 16px rgba(25, 33, 46, 0.12), 0 20px 40px rgba(25, 33, 46, 0.15);
 }
 
 html,
@@ -22,33 +55,44 @@ body {
   overflow-x: clip;
 }
 
-/* Dark theme: only the tokens change. "ink" is the dark surface colour
-   (buttons, title bars), so it lifts to a mid navy that still holds white
-   text; "fg" is the text colour and flips to light. */
+/* Dark theme: Natuna lifts surfaces for elevation instead of using shadow. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-fg: #e8ebff;
-  --color-ink: #2b3680;
-  --color-paper: #151a36;
-  --color-wash: #0c1024;
-  --color-natuna: #2c46d4;
-  --color-natuna-deep: #9db0ff;
-  --color-natuna-soft: #1e2656;
-  --color-line: #2b3361;
-  --color-muted: #9aa4d4;
+  --color-fg: #f1f5f9;
+  --color-ink: #015099;
+  --color-paper: #27303f;
+  --color-wash: #19212e;
+  --color-natuna: #359dff;
+  --color-natuna-deep: #9aceff;
+  --color-natuna-soft: #013566;
+  --color-line: #4b5565;
+  --color-muted: #b4bbc7;
+  --color-ember: #ffa293;
+  --color-input: #9aa4b2;
 }
 
 body {
   font-feature-settings: "ss01", "cv05";
 }
 
-*:focus-visible {
-  outline: 3px solid var(--color-natuna);
-  outline-offset: 3px;
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap sm:px-4 sm:text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-ink text-white hover:bg-blue-900;
+  }
+  .btn-outline {
+    @apply border border-input bg-paper text-fg hover:bg-wash;
+  }
+  .btn-sm {
+    @apply min-h-9 px-3 text-sm;
+  }
 }
 
-header *:focus-visible {
-  outline-color: #fff;
+*:focus-visible {
+  outline: 2px solid var(--color-natuna);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

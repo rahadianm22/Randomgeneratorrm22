@@ -30,7 +30,7 @@ export default function ThemeToggle({ lang }: { lang: Lang }) {
       onClick={toggle}
       aria-label={label}
       title={label}
-      className="no-print inline-flex items-center justify-center rounded-xl border-2 border-white/40 px-3.5 text-white transition-colors hover:bg-white/10"
+      className="no-print inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-input text-fg transition-colors hover:bg-wash"
     >
       <svg
         viewBox="0 0 24 24"
