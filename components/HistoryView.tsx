@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { briefText, type Brief } from "@/lib/generate";
+import { briefText, dailyTag, keyOf, type Brief } from "@/lib/generate";
 import { ui, type Lang } from "@/lib/i18n";
 
 export default function HistoryView({
@@ -26,7 +26,6 @@ export default function HistoryView({
   // Pinned tickets first; the sort is stable so the rest keep newest-first.
   const byPin = (list: Brief[]) =>
     [...list].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
-  const keyOf = (b: Brief) => `${b.id}-${b.createdAt}`;
   // Ignore picks of tickets that no longer exist.
   const chosen = briefs.filter((b) => picked.has(keyOf(b)));
   const allChosen = briefs.length > 0 && chosen.length === briefs.length;
@@ -190,6 +189,16 @@ export default function HistoryView({
                                 <b className="font-medium text-fg">{text.industry}</b>,{" "}
                                 {text.platform}
                               </span>
+                              {!crazy && brief.level !== "normal" && (
+                                <span className="rounded-full bg-wash px-2 py-0.5 text-xs font-semibold text-fg">
+                                  {t.levels[brief.level]}
+                                </span>
+                              )}
+                              {brief.daily && (
+                                <span className="rounded-full bg-natuna-soft px-2 py-0.5 text-xs font-semibold text-natuna-deep">
+                                  {dailyTag(brief.daily)}
+                                </span>
+                              )}
                               {brief.done && (
                                 <span className="rounded-full bg-ok-bg px-2 py-0.5 text-xs font-semibold text-ok-fg">
                                   {t.isDone}

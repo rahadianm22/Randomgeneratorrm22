@@ -98,6 +98,13 @@ body {
   }
 }
 
+/* While the brief is turned into an image or PDF, its buttons are removed
+   from the layout so nothing is left floating where they were. */
+.capturing [data-no-capture],
+.capturing .no-print {
+  display: none !important;
+}
+
 *:focus-visible {
   outline: 2px solid var(--color-natuna);
   outline-offset: 2px;
@@ -117,7 +124,8 @@ body {
   body {
     background: #fff;
   }
-  .no-print {
+  .no-print,
+  [data-no-capture] {
     display: none !important;
   }
   .print-area {
