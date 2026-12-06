@@ -30,6 +30,10 @@
   --color-natuna-soft: #d1e9ff; /* info badge fill */
   --color-ember: #993c2d; /* Tomato 800: second brand, used for text and tints only */
   --color-input: #697586; /* border/input */
+  --color-ok-bg: #e5f4dd; /* tone badge success */
+  --color-ok-fg: #25490f;
+  --color-pin-bg: #fef2d2; /* tone badge warning */
+  --color-pin-fg: #644800;
   --color-line: #d0d5dd; /* border/default */
   --color-muted: #4b5565; /* text/tertiary */
 
@@ -69,6 +73,10 @@ body {
   --color-muted: #b4bbc7;
   --color-ember: #ffa293;
   --color-input: #9aa4b2;
+  --color-ok-bg: #25490f;
+  --color-ok-fg: #d4ecc5;
+  --color-pin-bg: #644800;
+  --color-pin-fg: #fef2d2;
 }
 
 body {

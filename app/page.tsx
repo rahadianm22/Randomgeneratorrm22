@@ -3,13 +3,20 @@
 import { useEffect, useState } from "react";
 import BriefCard from "@/components/BriefCard";
 import PRDPanel from "@/components/PRDPanel";
-import PromptPanel from "@/components/PromptPanel";
 import HistoryView from "@/components/HistoryView";
 import PdfButton from "@/components/PdfButton";
+import TicketTracker from "@/components/TicketTracker";
 import DesignMdButton from "@/components/DesignMdButton";
 import LangSwitch from "@/components/LangSwitch";
 import ThemeToggle from "@/components/ThemeToggle";
-import { buildPrompt, generateBrief, type Brief } from "@/lib/generate";
+import {
+  buildPrompt,
+  generateBrief,
+  restoreLog,
+  sameBrief,
+  trimLog,
+  type Brief,
+} from "@/lib/generate";
 import { ui, type Lang } from "@/lib/i18n";
 
 type Tab = "main" | "history";
@@ -17,6 +24,7 @@ type Tab = "main" | "history";
 export default function Home() {
   const [brief, setBrief] = useState<Brief | null>(null);
   const [log, setLog] = useState<Brief[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>("main");
   const [lang, setLang] = useState<Lang>("en");
   const t = ui[lang];
@@ -42,13 +50,40 @@ export default function Home() {
   function draw(crazy: boolean) {
     const next = generateBrief(crazy);
     setBrief(next);
-    setLog((prev) => [next, ...prev].slice(0, 24));
+    setLog((prev) => trimLog([next, ...prev]));
   }
 
+  function updateBrief(target: Brief, patch: Partial<Brief>) {
+    const next = { ...target, ...patch };
+    setLog((prev) =>
+      trimLog(prev.map((b) => (sameBrief(b, target) ? next : b))),
+    );
+    setBrief((cur) => (cur && sameBrief(cur, target) ? next : cur));
+  }
+
+  // Restore the saved history on load and show the latest ticket again.
+  // Only a first-time visit draws a fresh one.
   useEffect(() => {
-    draw(false);
+    let saved: Brief[] = [];
+    try {
+      saved = restoreLog(JSON.parse(localStorage.getItem("history") ?? "[]"));
+    } catch {}
+    if (saved.length > 0) {
+      setLog(saved);
+      setBrief(saved[0]);
+    } else {
+      draw(false);
+    }
+    setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem("history", JSON.stringify(log));
+    } catch {}
+  }, [log, loaded]);
 
   function selectFromHistory(b: Brief) {
     setBrief(b);
@@ -124,15 +159,24 @@ export default function Home() {
             </div>
 
             {brief && (
+              <TicketTracker
+                brief={brief}
+                lang={lang}
+                onChange={(patch) => updateBrief(brief, patch)}
+              />
+            )}
+
+            {brief && (
               <div id="brief-export" className="mt-6 flex flex-col gap-5">
                 <div className="print-avoid-break">
                   <BriefCard brief={brief} lang={lang} />
                 </div>
                 <div className="print-avoid-break">
-                  <PRDPanel brief={brief} lang={lang} />
-                </div>
-                <div className="print-avoid-break">
-                  <PromptPanel prompt={buildPrompt(brief, lang)} lang={lang} />
+                  <PRDPanel
+                    brief={brief}
+                    prompt={buildPrompt(brief, lang)}
+                    lang={lang}
+                  />
                 </div>
               </div>
             )}
@@ -143,7 +187,11 @@ export default function Home() {
               briefs={log}
               lang={lang}
               onSelect={selectFromHistory}
-              onClear={() => setLog([])}
+              onClear={() => setLog((prev) => prev.filter((b) => b.pinned))}
+              onUpdate={updateBrief}
+              onDelete={(gone) =>
+                setLog((prev) => prev.filter((b) => !gone.includes(b)))
+              }
               onDrawFirst={() => {
                 draw(false);
                 setTab("main");
