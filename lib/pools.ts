@@ -8,6 +8,8 @@ export type Pool = {
 };
 
 export const GENTLE_CONSTRAINTS = 12;
+// The first GENTLE_PLATFORMS entries are the ones used outside Go Crazy.
+export const GENTLE_PLATFORMS = 5;
 
 export const pools: Pool = {
   // tasks, industries and audiences are index-aligned: entry N of each
@@ -18,28 +20,28 @@ export const pools: Pool = {
     "Learning a new language, from the first lesson to a finished course",
     "Seeing a doctor, from booking the appointment to getting the results",
     "Starting a fitness routine, from setting a goal to finishing the first month",
-    "Getting a ride, from setting the pickup to paying and rating the driver",
+    "Getting a taxi or ride-hailing car, from setting the pickup to paying and rating the driver",
     "Buying tickets to an event, from discovering it to showing the ticket at the door",
     "Taking an online course, from signing up to earning the certificate",
     "Adopting a pet, from browsing animals to the first week at home",
     "Selling something second-hand, from taking the photo to getting paid",
     "Planning the week's meals, from picking recipes to a shopping list",
-    "Starting a meditation habit, from the first session to a seven-day streak",
+    "Starting a meditation habit, from the first session to seven days in a row",
     "Finding a job, from building a profile to accepting an offer",
     "Volunteering, from finding a cause to logging the hours you gave",
     "Reserving a table, from choosing a place to arriving and being seated",
     "Renting a car, from picking dates to returning the keys",
-    "Getting something fixed at home, from describing the problem to approving the finished job",
+    "Calling someone to fix something at home, from describing the problem to approving the finished job",
     "Caring for a new plant, from identifying it to a watering routine",
     "Sending a parcel, from entering the address to confirming it arrived",
     "Buying clothes online, from finding an item to returning it if it does not fit",
     "Discovering a podcast, from the first search to a saved playlist",
     "Borrowing a book, from searching the catalogue to returning it",
-    "Booking a desk at a shared office, from picking a day to checking in",
+    "Booking a desk at a shared office, from picking a day to arriving and signing in",
     "Planning a small wedding, from the guest list to the day itself",
-    "Setting up a smart home device, from unboxing to the first automation",
+    "Setting up a smart home device, from unboxing to the first thing it does by itself",
     "Making a photo book, from choosing photos to delivery at your door",
-    "Renting a shared bike, from finding one nearby to parking and paying",
+    "Renting a public bike, from finding one nearby to parking and paying",
     "Joining a local community group, from finding it to attending the first meeting",
   ],
   industries: [
@@ -52,7 +54,7 @@ export const pools: Pool = {
     "Events",
     "Education",
     "Pets",
-    "Marketplace",
+    "Online buying and selling",
     "Food and drink",
     "Wellbeing",
     "Careers",
@@ -74,25 +76,25 @@ export const pools: Pool = {
   ],
   // One fixed look on purpose, so every brief is judged on the same ground.
   styles: [
-    "Simple, white and clean, polished enough to post on Dribbble: lots of empty space, soft thin borders, one calm accent colour",
+    "Simple, white and clean, polished enough to post on Dribbble: lots of empty space, soft thin borders, one calm main colour",
   ],
   // The first GENTLE_CONSTRAINTS entries are the ones used outside Go Crazy.
   constraints: [
     "You may use only two colours besides white",
     "No photos or illustrations at all",
-    "Every screen must work on a very narrow phone screen",
-    "Every screen must fit without scrolling",
-    "You may use only three different building blocks",
-    "One typeface, at one thickness, for everything",
+    "It must still be easy to use on a phone with a very small screen",
+    "Everything on a screen must be visible without moving down the page",
+    "You may use only three different kinds of things on screen, such as buttons, text and pictures",
+    "Only one style of letters, all the same thickness, for all text",
     "Use no more than forty words on any one screen",
     "Every screen must still make sense printed in black and white",
     "The whole flow must be fully usable without a mouse",
-    "No pop-up windows allowed",
-    "Every screen of the flow must be visible side by side on one board",
+    "Nothing may pop up over the screen",
+    "Every screen must be visible side by side on one page",
     "The main button must not be blue",
-    "No buttons: everything happens by swiping or dragging",
-    "Every single element must have a visible outline",
-    "It must be laid out right to left",
+    "No buttons: everything is done by swiping or dragging",
+    "Everything on screen must have a visible line around it",
+    "It must be arranged to be read from right to left",
     "No pictures or symbols allowed, words only",
     "Every screen must still make sense if all images fail to load",
     "Grey only, plus one colour",
@@ -129,5 +131,14 @@ export const pools: Pool = {
     "Tourists and daily commuters",
     "People who just moved to a new city",
   ],
-  platforms: ["Mobile app", "Website"],
+  // The first GENTLE_PLATFORMS entries are the ones used outside Go Crazy.
+  platforms: [
+    "Mobile app",
+    "Website",
+    "Dashboard",
+    "Tablet app",
+    "Self-service kiosk",
+    "Smartwatch app",
+    "Smart TV app",
+  ],
 };
