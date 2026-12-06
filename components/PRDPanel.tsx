@@ -8,8 +8,17 @@ import { ui, type Lang } from "@/lib/i18n";
 
 type Status = "idle" | "copied" | "failed";
 
-export default function PRDPanel({ brief, lang }: { brief: Brief; lang: Lang }) {
+export default function PRDPanel({
+  brief,
+  prompt,
+  lang,
+}: {
+  brief: Brief;
+  prompt: string;
+  lang: Lang;
+}) {
   const [status, setStatus] = useState<Status>("idle");
+  const [promptCopied, setPromptCopied] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const prd = buildPRD(brief, lang);
   const t = ui[lang];
@@ -35,25 +44,44 @@ export default function PRDPanel({ brief, lang }: { brief: Brief; lang: Lang }) 
     setTimeout(() => setStatus("idle"), 1600);
   }
 
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setPromptCopied(true);
+      setTimeout(() => setPromptCopied(false), 1600);
+    } catch {
+      setPromptCopied(false);
+    }
+  }
+
   return (
     <section ref={ref} className="overflow-hidden rounded-2xl border border-line bg-paper">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
         <h2 className="text-lg font-bold">{t.fullBrief}</h2>
-        <div className="ml-auto flex items-center gap-3">
-          <span className="text-sm text-muted">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-sm text-muted">
             {t.brief} {brief.id}
           </span>
-          <button
-            onClick={copy}
-            data-no-capture="true"
-            className="no-print btn btn-outline btn-sm"
-          >
-            {status === "copied"
-              ? t.imageCopied
-              : status === "failed"
-                ? t.copyFailed
-                : t.copyImage}
-          </button>
+          <div data-no-capture="true" className="no-print flex gap-2">
+            <button
+              onClick={copy}
+              title={t.copyImageHint}
+              className="btn btn-outline btn-sm"
+            >
+              {status === "copied"
+                ? t.imageCopied
+                : status === "failed"
+                  ? t.copyFailed
+                  : t.copyImage}
+            </button>
+            <button
+              onClick={copyPrompt}
+              title={t.copyPromptHint}
+              className="btn btn-primary btn-sm"
+            >
+              {promptCopied ? t.copied : t.copyPrompt}
+            </button>
+          </div>
         </div>
       </header>
 
