@@ -351,7 +351,17 @@ export default function Home() {
     <>
       <header className="no-print sticky top-0 z-40 h-16 border-b border-line bg-paper">
         <div className="mx-auto flex h-full max-w-[880px] items-center justify-between gap-4 px-4 sm:px-8">
-          <span className="text-base font-bold">{t.credit}</span>
+          <span className="flex items-center gap-2.5 text-base font-bold">
+            <svg viewBox="0 0 64 64" className="h-8 w-8 flex-none" aria-hidden="true">
+              <rect width="64" height="64" rx="14" fill="#015099" />
+              <g transform="rotate(-12 32 32)">
+                <path fill="#fff" d="M17 19h30a4 4 0 0 1 4 4v5a4 4 0 0 0 0 8v5a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4v-5a4 4 0 0 0 0-8v-5a4 4 0 0 1 4-4z" />
+                <path stroke="#015099" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="0.1 5" d="M40 23.5v17" />
+                <path fill="#015099" d="M26 25.5c.7 4.3 2.2 5.8 6.5 6.5-4.3.7-5.8 2.2-6.5 6.5-.7-4.3-2.2-5.8-6.5-6.5 4.3-.7 5.8-2.2 6.5-6.5z" />
+              </g>
+            </svg>
+            {t.credit}
+          </span>
           <div className="flex items-center gap-2">
             <LangSwitch lang={lang} onChange={changeLang} />
             <ThemeToggle lang={lang} />
