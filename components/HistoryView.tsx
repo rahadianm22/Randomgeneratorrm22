@@ -194,6 +194,11 @@ export default function HistoryView({
                                   {t.levels[brief.level]}
                                 </span>
                               )}
+                              {brief.scope !== "full" && (
+                                <span className="rounded-full bg-wash px-2 py-0.5 text-xs font-semibold text-fg">
+                                  {t.scopes[brief.scope]}
+                                </span>
+                              )}
                               {brief.daily && (
                                 <span className="rounded-full bg-natuna-soft px-2 py-0.5 text-xs font-semibold text-natuna-deep">
                                   {dailyTag(brief.daily)}

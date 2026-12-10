@@ -5,14 +5,23 @@ import { CATEGORIES, countMatches, type Level } from "@/lib/generate";
 import { ui, type Lang } from "@/lib/i18n";
 import { GENTLE_PLATFORMS, pools } from "@/lib/pools";
 import { poolsId } from "@/lib/pools.id";
+import { NO_SYSTEM, SCOPES, SYSTEMS, type Scope, type SystemChoice } from "@/lib/systems";
 
 export type Options = {
   level: Exclude<Level, "crazy">;
   platforms: number[];
   categories: string[];
+  scope: Scope;
+  system: SystemChoice;
 };
 
-export const DEFAULT_OPTIONS: Options = { level: "normal", platforms: [], categories: [] };
+export const DEFAULT_OPTIONS: Options = {
+  level: "normal",
+  platforms: [],
+  categories: [],
+  scope: "full",
+  system: NO_SYSTEM,
+};
 
 export function restoreOptions(raw: unknown): Options {
   const r = (raw ?? {}) as Partial<Options>;
@@ -24,11 +33,21 @@ export function restoreOptions(raw: unknown): Options {
     categories: Array.isArray(r.categories)
       ? r.categories.filter((c) => CATEGORIES.includes(c))
       : [],
+    scope: r.scope && SCOPES.includes(r.scope) ? r.scope : "full",
+    system:
+      r.system === "random" ||
+      (typeof r.system === "number" && r.system >= 0 && r.system < SYSTEMS.length)
+        ? r.system
+        : NO_SYSTEM,
   };
 }
 
 export const activeFilters = (o: Options) =>
-  o.platforms.length + o.categories.length + (o.level === "normal" ? 0 : 1);
+  o.platforms.length +
+  o.categories.length +
+  (o.level === "normal" ? 0 : 1) +
+  (o.scope === "full" ? 0 : 1) +
+  (o.system === NO_SYSTEM ? 0 : 1);
 
 // The Indonesian label of a category is the one used by its first task.
 const categoryLabel = (name: string, lang: Lang) =>
@@ -52,13 +71,13 @@ function Chip({
       aria-pressed={on}
       className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors ${
         on
-          ? "border-ink bg-ink text-paper"
+          ? "border-ink bg-ink text-white"
           : "border-input bg-paper text-fg hover:bg-wash"
       }`}
     >
       {children}
       {hint && (
-        <span className={`text-xs ${on ? "text-paper/80" : "text-ember"}`}>{hint}</span>
+        <span className={`text-xs ${on ? "text-white/80" : "text-ember"}`}>{hint}</span>
       )}
     </button>
   );
@@ -120,6 +139,56 @@ export default function DrawOptions({
               <span className="text-sm font-semibold">{t.levels[lv]}</span>
               <span className="text-xs">{t.levelHints[lv]}</span>
             </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="mt-5">
+        <legend className="text-sm font-semibold">{t.scopeLabel}</legend>
+        <div className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-wash p-1">
+          {SCOPES.map((sc) => (
+            <button
+              key={sc}
+              type="button"
+              aria-pressed={options.scope === sc}
+              onClick={() => onChange({ ...options, scope: sc })}
+              className={`flex min-h-11 flex-col items-center justify-center rounded-md px-2 py-1.5 text-center transition-colors ${
+                options.scope === sc
+                  ? "bg-paper text-fg shadow-sm"
+                  : "text-muted hover:text-fg"
+              }`}
+            >
+              <span className="text-sm font-semibold">{t.scopes[sc]}</span>
+              <span className="text-xs">{t.scopeHints[sc]}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="mt-5">
+        <legend className="text-sm font-semibold">{t.systemLabel}</legend>
+        <p className="mt-1 text-sm text-muted">{t.systemHint}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Chip
+            on={options.system === NO_SYSTEM}
+            onClick={() => onChange({ ...options, system: NO_SYSTEM })}
+          >
+            {t.noSystem}
+          </Chip>
+          <Chip
+            on={options.system === "random"}
+            onClick={() => onChange({ ...options, system: "random" })}
+          >
+            {t.randomSystem}
+          </Chip>
+          {SYSTEMS.map((sys, i) => (
+            <Chip
+              key={sys.name}
+              on={options.system === i}
+              onClick={() => onChange({ ...options, system: i })}
+            >
+              {sys.name}
+            </Chip>
           ))}
         </div>
       </fieldset>

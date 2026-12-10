@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { briefText, dailyTag, type Brief } from "@/lib/generate";
 import { ui, type Lang } from "@/lib/i18n";
+import { NO_SYSTEM, SYSTEMS } from "@/lib/systems";
 
 export type LockPart = "task" | "platform" | "rules";
 export type Locks = Record<LockPart, boolean>;
@@ -24,7 +25,7 @@ function LockButton({
       aria-label={label}
       title={label}
       className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg transition-colors ${
-        on ? "bg-ink text-paper" : "text-muted hover:bg-wash hover:text-fg"
+        on ? "bg-ink text-white" : "text-muted hover:bg-wash hover:text-fg"
       }`}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]" aria-hidden="true">
@@ -61,6 +62,8 @@ export default function BriefCard({
     [t.look, text.style, null],
     [t.lives, text.industry, null],
     [t.builtFor, text.platform, lock("platform", t.lockPlatform)],
+    [t.scopeLabel, t.scopes[brief.scope], null],
+    [t.systemLabel, brief.system === NO_SYSTEM ? t.noSystem : SYSTEMS[brief.system].name, null],
   ];
   const rules = text.constraints;
 

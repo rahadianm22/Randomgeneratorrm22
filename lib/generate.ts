@@ -1,6 +1,14 @@
 import { GENTLE_CONSTRAINTS, GENTLE_PLATFORMS, pools } from "./pools";
 import { poolsId } from "./pools.id";
 import { ui, type Lang } from "./i18n";
+import {
+  NO_SYSTEM,
+  SCOPES,
+  SYSTEMS,
+  systemFits,
+  type Scope,
+  type SystemChoice,
+} from "./systems";
 
 // A brief stores indices into the pools, not text, so the same brief can be
 // shown in English or Indonesian at any time. task, industry and audience
@@ -18,6 +26,10 @@ export type Brief = {
   audience: number;
   platform: number;
   level: Level;
+  // How much to design: one hero screen, a short flow, or the full flow.
+  scope: Scope;
+  // Index into SYSTEMS, or NO_SYSTEM (-1) to design your own.
+  system: number;
   // Same as level === "crazy"; kept because history groups by it.
   crazy: boolean;
   // Date key (YYYY-MM-DD) when this is a daily challenge.
@@ -139,6 +151,10 @@ export function restoreLog(raw: unknown): Brief[] {
       : b.crazy === true
         ? "crazy"
         : "normal";
+    const system =
+      typeof b.system === "number" && (b.system === NO_SYSTEM || inRange(b.system, SYSTEMS.length))
+        ? b.system
+        : NO_SYSTEM;
     out.push({
       id: b.id,
       task: b.task,
@@ -148,6 +164,8 @@ export function restoreLog(raw: unknown): Brief[] {
       constraints: rules as number[],
       platform: b.platform,
       level,
+      scope: SCOPES.includes(b.scope) ? b.scope : "full",
+      system,
       crazy: level === "crazy",
       daily: typeof b.daily === "string" ? b.daily : undefined,
       createdAt: b.createdAt,
@@ -174,6 +192,9 @@ export type DrawRequest = {
   // Empty or missing means "any".
   platforms?: number[];
   categories?: string[];
+  scope?: Scope;
+  // Missing means no system.
+  system?: SystemChoice;
   // Parts kept from the current ticket. Locks win over the filters.
   lock?: { task?: number; platform?: number; constraints?: number[] };
   // Seeded random for the daily challenge; Math.random otherwise.
@@ -194,7 +215,12 @@ export function drawBrief(req: DrawRequest): Brief | null {
   const wanted = req.platforms?.length
     ? levelPlatforms.filter((p) => req.platforms!.includes(p))
     : levelPlatforms;
-  const rulesFit = (p: number) => !lockedRules || lockedRules.every((c) => fits(c, p));
+  const choice = req.system ?? NO_SYSTEM;
+  // A fixed system narrows the platforms. "random" allows every platform and
+  // falls back to no system where none fits (smartwatch, smart TV).
+  const systemOk = (p: number) => choice === "random" || systemFits(choice, p);
+  const rulesFit = (p: number) =>
+    systemOk(p) && (!lockedRules || lockedRules.every((c) => fits(c, p)));
   const taskPlatforms = (task: number) => TASK_PLATFORMS[task] ?? every;
   const platformsFor = (task: number) =>
     lock.platform !== undefined
@@ -240,6 +266,16 @@ export function drawBrief(req: DrawRequest): Brief | null {
     }
   }
 
+  const fitting = SYSTEMS.map((_, i) => i).filter((i) => systemFits(i, platform));
+  const system =
+    choice === "random"
+      ? fitting.length
+        ? pick(fitting)
+        : NO_SYSTEM
+      : systemFits(choice, platform)
+        ? choice
+        : NO_SYSTEM;
+
   return {
     id: req.preview ? "000" : nextId(),
     task,
@@ -249,6 +285,8 @@ export function drawBrief(req: DrawRequest): Brief | null {
     constraints,
     platform,
     level: req.level,
+    scope: req.scope ?? "full",
+    system,
     crazy,
     createdAt: Date.now(),
   };
@@ -261,10 +299,12 @@ export function countMatches(req: Omit<DrawRequest, "lock" | "random">): number 
   const wanted = req.platforms?.length
     ? levelPlatforms.filter((p) => req.platforms!.includes(p))
     : levelPlatforms;
+  const choice = req.system ?? NO_SYSTEM;
+  const usable = wanted.filter((p) => choice === "random" || systemFits(choice, p));
   return range(pools.tasks.length).filter(
     (task) =>
       (!req.categories?.length || req.categories.includes(pools.industries[task])) &&
-      (TASK_PLATFORMS[task] ?? []).some((p) => wanted.includes(p)),
+      (TASK_PLATFORMS[task] ?? []).some((p) => usable.includes(p)),
   ).length;
 }
 
@@ -314,7 +354,10 @@ export function drawDaily(key: string, numbered = true): Brief {
 
 const LEVEL_CODE: Record<Level, string> = { easy: "e", normal: "n", hard: "h", crazy: "c" };
 
-// task.platform.rules.level.style[.daily], e.g. "12.3.0-5.h.0"
+const SCOPE_CODE: Record<Scope, string> = { shot: "s", key: "k", full: "f" };
+
+// task.platform.rules.level.style.scope.system[.daily], e.g. "12.3.0-5.h.0.k.2".
+// Links made before scope and system existed end at style (or style.daily).
 export function encodeBrief(b: Brief): string {
   const parts = [
     b.task,
@@ -322,13 +365,20 @@ export function encodeBrief(b: Brief): string {
     b.constraints.length ? b.constraints.join("-") : "x",
     LEVEL_CODE[b.level],
     b.style,
+    SCOPE_CODE[b.scope],
+    b.system === NO_SYSTEM ? "x" : b.system,
   ].map(String);
   if (b.daily) parts.push(b.daily.replaceAll("-", ""));
   return parts.join(".");
 }
 
 export function decodeBrief(code: string): Brief | null {
-  const [task, platform, rules, level, style, daily] = code.split(".");
+  const all = code.split(".");
+  const [task, platform, rules, level, style] = all;
+  const old = all.length <= 6;
+  const daily = old ? all[5] : all[7];
+  const scope = old ? "full" : SCOPES.find((x) => SCOPE_CODE[x] === all[5]);
+  const system = old || all[6] === "x" ? NO_SYSTEM : Number(all[6]);
   const lvl = LEVELS.find((l) => LEVEL_CODE[l] === level);
   const constraints = rules === "x" ? [] : (rules ?? "").split("-").map(Number);
   const dailyKey =
@@ -344,10 +394,12 @@ export function decodeBrief(code: string): Brief | null {
       style: Number(style),
       constraints,
       level: lvl,
+      scope,
+      system,
       daily: dailyKey,
     },
   ])[0];
-  if (!restored || !lvl) return null;
+  if (!restored || !lvl || !scope || restored.system !== system) return null;
   return { ...restored, id: nextId(), createdAt: Date.now(), done: false, pinned: false, note: "" };
 }
 
@@ -393,52 +445,227 @@ function ruleLine(b: Brief, t: BriefText, lang: Lang): string {
   return `**${label}:** ${rules}${mode}`;
 }
 
+// Wording that changes with the scope and design system, in both languages.
+function scopeWords(b: Brief, t: BriefText, lang: Lang) {
+  const sys = b.system === NO_SYSTEM ? null : SYSTEMS[b.system];
+  const task = lcFirst(t.task);
+  if (lang === "id") {
+    const what = {
+      shot: `Satu layar terpenting dari: ${t.task}`,
+      key: `Layar-layar utama dari: ${t.task}`,
+      full: `Seluruh alur dari awal sampai akhir: ${t.task}`,
+    }[b.scope];
+    const deliver = {
+      shot: [
+        "Satu layar yang paling mewakili alur ini, dipoles sampai siap dipamerkan di portofolio. Pilih sendiri momen terpentingnya. Boleh ditampilkan di dalam mockup perangkat.",
+        "Penjelasan singkat: kenapa layar ini yang dipilih, dan apa yang paling didahulukan di layar itu.",
+      ],
+      key: [
+        "3 sampai 5 layar terpenting, berurutan, cukup untuk menunjukkan perjalanan pengguna dari awal sampai tujuannya tercapai. Layar pendukung lain tidak perlu.",
+        "Penjelasan singkat: apa yang ingin dicapai pengguna di tiap layar, dan kenapa layar-layar ini yang dipilih.",
+      ],
+      full: [
+        "Semua layar dalam alur, berurutan dari pertama kali dibuka sampai langkah terakhir. Sertakan tampilan untuk saat layar sedang memuat, ada yang gagal, masih kosong, atau sudah berhasil, di bagian yang memang membutuhkannya.",
+        "Penjelasan singkat: apa yang ingin dicapai pengguna di tiap tahap, apa yang didahulukan, dan apa yang sengaja dihilangkan.",
+      ],
+    }[b.scope];
+    return {
+      what,
+      deliver: [
+        ...deliver,
+        sys
+          ? `Daftar komponen ${sys.name} yang dipakai, dan apa saja yang kamu sesuaikan (misalnya warna utama).`
+          : "Daftar warna, ukuran teks, dan jarak yang dipakai, supaya orang lain bisa membangunnya kembali.",
+      ],
+      flowRule:
+        b.scope === "shot"
+          ? "Layarnya harus terasa nyata: isi dengan data dan keadaan yang masuk akal, bukan layar kosong yang terlalu rapi."
+          : "Alurnya harus utuh: pengguna bisa pindah dari satu layar ke layar berikutnya tanpa ada langkah yang loncat.",
+      systemLine: sys
+        ? [
+            `**Sistem desain / library:** ${sys.name} (${sys.url})`,
+            sys.llms ? `**Baca dulu daftar komponennya:** ${sys.llms}` : "",
+            sys.mcp
+              ? `**Kalau AI-mu bisa memakai MCP:** sambungkan ke ${sys.mcp} supaya komponennya bisa diambil langsung`
+              : "",
+          ]
+            .filter(Boolean)
+            .join("\n")
+        : "",
+      systemRule: sys
+        ? `Pakai komponen dan gaya dari ${sys.name} sebanyak mungkin. Kalau komponen yang dibutuhkan tidak ada, buat sendiri dengan gaya yang sama, dan jangan dicampur dengan library lain.`
+        : "",
+      context: {
+        shot: `Rancang satu layar terpenting dari ${task}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}. Layar ini untuk dipamerkan, jadi buat sebagus mungkin, tetapi tetap anggap aturan dan penggunanya nyata.`,
+        key: `Rancang layar-layar utama dari ${task}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}. Ini hanya latihan, tetapi anggap aturan dan penggunanya nyata. Tantangannya: memilih layar yang paling penting dan mendesainnya dengan baik.`,
+        full: `Rancang seluruh alur ${task}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}. Ini hanya latihan, tetapi anggap aturan dan penggunanya nyata. Tantangannya: mendesain dengan baik di dalam batasan yang tidak kamu pilih sendiri.`,
+      }[b.scope],
+      steps: {
+        shot: [
+          "Pilih satu momen terpenting dari alur ini, lalu rancang layarnya sampai detail.",
+          "Isi layar dengan data dan teks yang masuk akal, seolah sedang dipakai sungguhan.",
+        ],
+        key: [
+          "Pilih 3 sampai 5 layar terpenting, lalu rancang berurutan dari awal sampai tujuan pengguna tercapai.",
+          "Pastikan perpindahan antar layar jelas, walaupun layar pendukung lain tidak ikut dirancang.",
+        ],
+        full: [
+          "Rancang alur lengkap, layar demi layar dan berurutan, dari pertama kali dibuka sampai langkah terakhir.",
+          "Tampilkan juga saat layar sedang memuat, ada yang gagal, masih kosong, atau sudah berhasil, di bagian yang memang membutuhkannya.",
+        ],
+      }[b.scope],
+      success: {
+        shot: "Orang yang melihat layarnya langsung paham apa yang sedang terjadi dan apa yang harus dilakukan, dan jelas terlihat bahwa aturannya dipatuhi.",
+        key: "Orang yang melihatnya bisa mengikuti perjalanan dari layar pertama sampai tujuan tercapai tanpa penjelasan, dan jelas terlihat bahwa aturannya dipatuhi di setiap layar.",
+        full: "Orang yang melihatnya bisa mengikuti alur dari layar pertama sampai terakhir tanpa penjelasan, dan jelas terlihat bahwa aturannya dipatuhi di setiap layar.",
+      }[b.scope],
+      skipFirst: {
+        shot: "Layar lain selain layar yang dipilih",
+        key: "Layar pendukung dan keadaan seperti memuat atau gagal",
+        full: "Layar lain di luar alur ini",
+      }[b.scope],
+    };
+  }
+  const what = {
+    shot: `The single most important screen of: ${t.task}`,
+    key: `The key screens of: ${t.task}`,
+    full: `The whole flow, start to finish: ${t.task}`,
+  }[b.scope];
+  const deliver = {
+    shot: [
+      "One screen that best represents this flow, polished until it is ready for a portfolio. Choose the key moment yourself. A device mockup is fine.",
+      "A short explanation: why you chose this screen, and what it puts first.",
+    ],
+    key: [
+      "The 3 to 5 most important screens, in order, enough to show the journey from the start until the goal is reached. No other supporting screens.",
+      "A short explanation: what the person is trying to do on each screen, and why you chose these screens.",
+    ],
+    full: [
+      "Every screen of the flow, in order, from the first time it is opened to the last step. Include what the screen looks like while loading, when something goes wrong, when it is empty, and when it is done, wherever the flow needs them.",
+      "A short explanation: what the person is trying to do at each stage, what each screen puts first, and what you chose to leave out.",
+    ],
+  }[b.scope];
+  return {
+    what,
+    deliver: [
+      ...deliver,
+      sys
+        ? `A list of the ${sys.name} components you used, and what you adjusted (for example the main colour).`
+        : "A list of the colours, text sizes, and spacing you used, so someone else could rebuild it.",
+    ],
+    flowRule:
+      b.scope === "shot"
+        ? "The screen must feel real: fill it with believable data and states, not a too-tidy empty screen."
+        : "The flow must hold together: a person can move from each screen to the next with no missing step.",
+    systemLine: sys
+      ? [
+          `**Design system / library:** ${sys.name} (${sys.url})`,
+          sys.llms ? `**Read its component list first:** ${sys.llms}` : "",
+          sys.mcp
+            ? `**If your AI can use MCP:** connect to ${sys.mcp} to pull the components directly`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n")
+      : "",
+    systemRule: sys
+      ? `Use components and styling from ${sys.name} as much as you can. If a component you need is missing, build it in the same style, and do not mix in another library.`
+      : "",
+    context: {
+      shot: `Design the single most important screen of ${task}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category. It is meant to be shown off, so make it as good as you can, but still treat the rule and the people using it as real.`,
+      key: `Design the key screens of ${task}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category. This is practice, but treat the rule and the people using it as real. The point is choosing the screens that matter and designing them well.`,
+      full: `Design the whole flow of ${task}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category. This is practice, but treat the rule and the people using it as real. The point is designing well inside a limit you did not choose.`,
+    }[b.scope],
+    steps: {
+      shot: [
+        "Pick the single most important moment of this flow and design that screen in detail.",
+        "Fill the screen with believable data and words, as if it were being used for real.",
+      ],
+      key: [
+        "Pick the 3 to 5 most important screens and design them in order, from the start until the person reaches their goal.",
+        "Make the step from one screen to the next clear, even though supporting screens are left out.",
+      ],
+      full: [
+        "Design the complete flow, screen by screen and in order, from the first time it is opened to the final step.",
+        "Also show what the screen looks like while loading, when something goes wrong, when it is empty, and when it is done, wherever the flow needs them.",
+      ],
+    }[b.scope],
+    success: {
+      shot: "Someone looking at the screen understands at once what is happening and what to do next, and can see the rule was really followed.",
+      key: "Someone looking at it can follow the journey from the first screen to the goal without any explanation, and can see the rule was really followed on every screen.",
+      full: "Someone looking at it can follow the flow from the first screen to the last without any explanation, and can see the rule was really followed on every screen.",
+    }[b.scope],
+    skipFirst: {
+      shot: "Any screen other than the one you chose",
+      key: "Supporting screens, and states like loading or errors",
+      full: "Any screen that is not part of this flow",
+    }[b.scope],
+  };
+}
+
 export function buildPrompt(b: Brief, lang: Lang): string {
   const t = briefText(b, lang);
+  const w = scopeWords(b, t, lang);
   const rule = ruleLine(b, t, lang);
   const hasRule = t.constraints.length > 0;
+  const lines = (items: string[]) => items.filter(Boolean).join("\n");
+  const numbered = w.deliver.map((d, i) => `${i + 1}. ${d}`).join("\n");
   if (lang === "id") {
     return `# Brief desain
 
-**Yang perlu didesain:** Seluruh alur dari awal sampai akhir: ${t.task}
-**Kategori dan platform:** ${t.industry}, ${t.platform}
-**Pengguna:** ${t.audience}
-**Tampilan:** ${t.style}
-${rule}
+${lines([
+  `**Yang perlu didesain:** ${w.what}`,
+  `**Kategori dan platform:** ${t.industry}, ${t.platform}`,
+  `**Pengguna:** ${t.audience}`,
+  `**Tampilan:** ${t.style}`,
+  w.systemLine,
+  rule,
+])}
 
 ## Yang perlu diserahkan
 
-1. Semua layar dalam alur, berurutan dari pertama kali dibuka sampai langkah terakhir. Sertakan tampilan untuk saat layar sedang memuat, ada yang gagal, masih kosong, atau sudah berhasil, di bagian yang memang membutuhkannya.
-2. Penjelasan singkat: apa yang ingin dicapai pengguna di tiap tahap, apa yang didahulukan, dan apa yang sengaja dihilangkan.
-3. Daftar warna, ukuran teks, dan jarak yang dipakai, supaya orang lain bisa membangunnya kembali.
+${numbered}
 
 ## Ketentuan
 
-${hasRule ? "- Patuhi aturan di atas pada setiap layar. Kalau bertentangan dengan kebiasaan umum, tinggalkan kebiasaan itu.\n" : ""}- Alurnya harus utuh: pengguna bisa pindah dari satu layar ke layar berikutnya tanpa ada langkah yang loncat.
-- Pakai teks yang sungguhan, bukan teks pengisi atau label sementara.
-- Semua elemen yang bisa diklik harus jelas terlihat saat sedang dipilih.
-- Beri nama sesuai bahasa yang dipakai pengguna sehari-hari, bukan istilah teknis pembuatnya.`;
+${lines([
+  hasRule
+    ? `- Patuhi aturan di atas ${b.scope === "shot" ? "di layar ini" : "pada setiap layar"}. Kalau bertentangan dengan kebiasaan umum, tinggalkan kebiasaan itu.`
+    : "",
+  w.systemRule ? `- ${w.systemRule}` : "",
+  `- ${w.flowRule}`,
+  "- Pakai teks yang sungguhan, bukan teks pengisi atau label sementara.",
+  "- Semua elemen yang bisa diklik harus jelas terlihat saat sedang dipilih.",
+  "- Beri nama sesuai bahasa yang dipakai pengguna sehari-hari, bukan istilah teknis pembuatnya.",
+])}`;
   }
   return `# Design brief
 
-**What to design:** The whole flow, start to finish: ${t.task}
-**Category and platform:** ${t.industry}, ${t.platform}
-**Who uses it:** ${t.audience}
-**How it should look:** ${t.style}
-${rule}
+${lines([
+  `**What to design:** ${w.what}`,
+  `**Category and platform:** ${t.industry}, ${t.platform}`,
+  `**Who uses it:** ${t.audience}`,
+  `**How it should look:** ${t.style}`,
+  w.systemLine,
+  rule,
+])}
 
 ## What to hand back
 
-1. Every screen of the flow, in order, from the first time it is opened to the last step. Include what the screen looks like while loading, when something goes wrong, when it is empty, and when it is done, wherever the flow needs them.
-2. A short explanation: what the person is trying to do at each stage, what each screen puts first, and what you chose to leave out.
-3. A list of the colours, text sizes, and spacing you used, so someone else could rebuild it.
+${numbered}
 
 ## Rules
 
-${hasRule ? "- Follow the rules above on every screen. If they clash with the usual way of doing things, break the usual way.\n" : ""}- The flow must hold together: a person can move from each screen to the next with no missing step.
-- Write real words. No filler text, no placeholder labels.
-- Anything a person can click must clearly show when it is selected.
-- Name things the way the person using it would say them, not the way it was built.`;
+${lines([
+  hasRule
+    ? `- Follow the rules above ${b.scope === "shot" ? "on this screen" : "on every screen"}. If they clash with the usual way of doing things, break the usual way.`
+    : "",
+  w.systemRule ? `- ${w.systemRule}` : "",
+  `- ${w.flowRule}`,
+  "- Write real words. No filler text, no placeholder labels.",
+  "- Anything a person can click must clearly show when it is selected.",
+  "- Name things the way the person using it would say them, not the way it was built.",
+])}`;
 }
 
 export type PRD = {
@@ -452,23 +679,23 @@ export type PRD = {
 
 export function buildPRD(b: Brief, lang: Lang): PRD {
   const t = briefText(b, lang);
+  const w = scopeWords(b, t, lang);
   if (lang === "id") {
     return {
-      context: `Rancang seluruh alur ${lcFirst(t.task)}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}. Ini hanya latihan, tetapi anggap aturan dan penggunanya nyata. Tantangannya: mendesain dengan baik di dalam batasan yang tidak kamu pilih sendiri.`,
+      context: w.context,
       goal: `Membantu ${lcFirst(t.audience)} berjalan dari awal sampai akhir tanpa perlu meminta bantuan atau mengulang dari awal.`,
       users: `${t.audience}. Rancang sesuai apa yang benar-benar mereka ketahui. Jangan berasumsi mereka sudah terbiasa dengan aplikasi seperti ini.`,
       requirements: [
-        "Rancang alur lengkap, layar demi layar dan berurutan, dari pertama kali dibuka sampai langkah terakhir.",
-        "Tampilkan juga saat layar sedang memuat, ada yang gagal, masih kosong, atau sudah berhasil, di bagian yang memang membutuhkannya.",
+        ...w.steps,
         `Tampilan harus seperti ini: ${lcFirst(t.style)}.`,
+        ...(w.systemRule ? [w.systemRule] : []),
         t.constraints.length
-          ? `Patuhi ${t.constraints.length > 1 ? "kedua aturan" : "aturan"} berikut di setiap layar, walaupun bertentangan dengan kebiasaan umum: ${joinRules(t.constraints, lang)}.`
+          ? `Patuhi ${t.constraints.length > 1 ? "kedua aturan" : "aturan"} berikut ${b.scope === "shot" ? "di layar ini" : "di setiap layar"}, walaupun bertentangan dengan kebiasaan umum: ${joinRules(t.constraints, lang)}.`
           : "Tidak ada aturan khusus. Fokus ke alur yang rapi, jelas, dan mudah dipakai.",
       ],
-      success:
-        "Orang yang melihatnya bisa mengikuti alur dari layar pertama sampai terakhir tanpa penjelasan, dan jelas terlihat bahwa aturannya dipatuhi di setiap layar.",
+      success: w.success,
       outOfScope: [
-        "Layar lain di luar alur ini",
+        w.skipFirst,
         "Cara kerja di balik layar dan asal datanya",
         b.crazy
           ? "Bermain aman: aturan di atas memang sengaja dibuat tidak nyaman"
@@ -477,21 +704,20 @@ export function buildPRD(b: Brief, lang: Lang): PRD {
     };
   }
   return {
-    context: `Design the whole flow of ${lcFirst(t.task)}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category. This is practice, but treat the rule and the people using it as real. The point is designing well inside a limit you did not choose.`,
+    context: w.context,
     goal: `Let ${lcFirst(t.audience)} get from the first screen to the last without asking for help or having to start over.`,
     users: `${t.audience}. Design for what this group actually knows. Do not assume they have used anything like it before.`,
     requirements: [
-      "Design the complete flow, screen by screen and in order, from the first time it is opened to the final step.",
-      "Also show what the screen looks like while loading, when something goes wrong, when it is empty, and when it is done, wherever the flow needs them.",
+      ...w.steps,
       `Make it look like this: ${lcFirst(t.style)}.`,
+      ...(w.systemRule ? [w.systemRule] : []),
       t.constraints.length
-        ? `Follow ${t.constraints.length > 1 ? "both rules" : "the rule"} on every screen, even where it clashes with the usual way: ${joinRules(t.constraints, lang)}.`
+        ? `Follow ${t.constraints.length > 1 ? "both rules" : "the rule"} ${b.scope === "shot" ? "on this screen" : "on every screen"}, even where it clashes with the usual way: ${joinRules(t.constraints, lang)}.`
         : "No special rule. Focus on a flow that is clean, clear, and easy to use.",
     ],
-    success:
-      "Someone looking at it can follow the flow from the first screen to the last without any explanation, and can see the rule was really followed on every screen.",
+    success: w.success,
     outOfScope: [
-      "Any screen that is not part of this flow",
+      w.skipFirst,
       "How it works behind the scenes, and where the data comes from",
       b.crazy
         ? "Playing it safe: the rule above is meant to be uncomfortable"
@@ -512,6 +738,8 @@ export function buildDesignMd(b: Brief, lang: Lang): string {
     `- **${t.builtFor}:** ${x.platform}`,
     `- **${t.whoFor}:** ${x.audience}`,
     `- **${t.look}:** ${x.style}`,
+    `- **${t.scopeLabel}:** ${t.scopes[b.scope]}`,
+    `- **${t.systemLabel}:** ${b.system === NO_SYSTEM ? t.noSystem : SYSTEMS[b.system].name}`,
     x.constraints.length > 1
       ? `- **${t.rules}:**\n${x.constraints.map((r, i) => `  ${i + 1}. ${r}`).join("\n")}`
       : `- **${t.rule}:** ${x.constraints[0] ?? t.noRule}`,

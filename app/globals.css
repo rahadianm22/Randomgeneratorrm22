@@ -104,6 +104,10 @@ body {
 .capturing .no-print {
   display: none !important;
 }
+/* No highlight ring on a freshly pulled ticket in the copied image. */
+.capturing .print-avoid-break {
+  box-shadow: none !important;
+}
 
 *:focus-visible {
   outline: 2px solid var(--color-natuna);

@@ -80,6 +80,11 @@ export default function Home() {
   const [now, setNow] = useState(() => Date.now());
   const [today, setToday] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  // The ticket just pulled: flashes the card and, if it is out of view,
+  // shows a toast with a button that scrolls down to it.
+  const [fresh, setFresh] = useState<{ key: string; id: string; offscreen: boolean } | null>(
+    null,
+  );
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>("main");
   const [lang, setLang] = useState<Lang>("en");
@@ -120,6 +125,8 @@ export default function Home() {
       level: crazy ? "crazy" : options.level,
       platforms: options.platforms,
       categories: options.categories,
+      scope: options.scope,
+      system: options.system,
       lock,
     });
     if (!next) {
@@ -128,6 +135,19 @@ export default function Home() {
     }
     setNotice(null);
     addTicket(next);
+    announce(next);
+  }
+
+  function announce(next: Brief) {
+    setFresh({ key: keyOf(next), id: next.id, offscreen: false });
+  }
+
+  function scrollToTicket() {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document
+      .getElementById("brief-export")
+      ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    setFresh((f) => (f ? { ...f, offscreen: false } : f));
   }
 
   // Every change to a ticket goes through here, so marking it done also
@@ -270,7 +290,12 @@ export default function Home() {
   function openDaily() {
     if (!today) return;
     if (daily) setBrief(daily);
-    else addTicket(drawDaily(today));
+    else {
+      const next = drawDaily(today);
+      addTicket(next);
+      announce(next);
+      return;
+    }
     setNotice(null);
   }
 
@@ -297,6 +322,19 @@ export default function Home() {
     setBrief(b);
     setTab("main");
   }
+
+  // After a pull, check whether the new card can be seen; the options panel
+  // often pushes it below the fold. Clear everything after a few seconds.
+  useEffect(() => {
+    if (!fresh) return;
+    const card = document.getElementById("brief-export");
+    if (card && card.getBoundingClientRect().top > window.innerHeight - 120) {
+      setFresh((f) => (f && !f.offscreen ? { ...f, offscreen: true } : f));
+    }
+    const id = setTimeout(() => setFresh(null), 5000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh?.key]);
 
   const anyLock = locks.task || locks.platform || locks.rules;
   const filters = activeFilters(options);
@@ -349,7 +387,7 @@ export default function Home() {
             >
               {k === "main" ? t.main : t.history}
               {k === "main" && running && (
-                <span className="rounded-full bg-ink px-2 text-xs font-semibold text-paper tabular-nums">
+                <span className="rounded-full bg-ink px-2 text-xs font-semibold text-white tabular-nums">
                   {clock(timerLeft)}
                 </span>
               )}
@@ -398,7 +436,7 @@ export default function Home() {
                   </svg>
                   <span className="max-[400px]:sr-only">{t.options}</span>
                   {filters > 0 && (
-                    <span className="rounded-full bg-ink px-1.5 text-xs font-semibold text-paper">
+                    <span className="rounded-full bg-ink px-1.5 text-xs font-semibold text-white">
                       {filters}
                     </span>
                   )}
@@ -472,8 +510,15 @@ export default function Home() {
             )}
 
             {brief && (
-              <div id="brief-export" className="mt-6 flex flex-col gap-5">
-                <div className="print-avoid-break">
+              <div
+                id="brief-export"
+                className="mt-6 flex scroll-mt-28 flex-col gap-5 sm:scroll-mt-[190px]"
+              >
+                <div
+                  className={`print-avoid-break rounded-2xl transition-shadow duration-700 ${
+                    fresh?.key === keyOf(brief) ? "ring-2 ring-natuna" : "ring-0"
+                  }`}
+                >
                   <BriefCard
                     brief={brief}
                     lang={lang}
@@ -512,6 +557,28 @@ export default function Home() {
           </div>
         )}
       </main>
+
+      <div aria-live="polite" className="no-print">
+        {fresh?.offscreen && tab === "main" && (
+          <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
+            <div className="flex max-w-full items-center gap-3 rounded-xl bg-fg py-2 pr-2 pl-4 text-[15px] text-paper shadow-lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px] flex-none" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              <span className="min-w-0">{t.newTicket(fresh.id)}</span>
+              <button
+                onClick={scrollToTicket}
+                className="btn btn-sm flex-none bg-paper text-fg hover:bg-wash"
+              >
+                {t.seeTicket}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 flex-none" aria-hidden="true">
+                  <path d="M12 5v14m0 0-6-6m6 6 6-6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <footer className="no-print border-t border-line bg-paper">
         <div className="mx-auto flex max-w-[880px] flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-8">
