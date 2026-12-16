@@ -708,7 +708,7 @@ export function buildPrompt(b: Brief, lang: Lang): string {
   if (lang === "id") {
     return `# Brief desain
 
-Kerjakan langsung sekarang dan hasilkan desainnya sampai selesai. Jangan bertanya balik, jangan menawarkan pilihan alat, dan jangan menunggu konfirmasi. Kalau ada yang belum jelas, ambil keputusan terbaikmu sendiri, lalu tulis asumsinya dalam beberapa baris di akhir. Pakai alat atau format apa pun yang tersedia di tempatmu untuk menghasilkan desain yang bisa dilihat dan dipakai.
+Kerjakan langsung sekarang dan hasilkan desainnya sampai selesai. Jangan bertanya balik, jangan menawarkan pilihan alat, dan jangan menunggu konfirmasi. Kalau ada yang belum jelas, ambil keputusan terbaikmu sendiri, lalu tulis asumsinya dalam beberapa baris di akhir. Buat desainnya langsung di sini, di platform tempat kamu membaca prompt ini (misalnya sebagai artifact atau pratinjau HTML kalau ada), dan jangan pindah dulu ke platform lain. Jangan memakai connector seperti Figma kecuali nanti diminta.
 
 ${lines([
 
@@ -741,7 +741,7 @@ ${lines([
   }
   return `# Design brief
 
-Start now and produce the finished design. Do not ask questions back, do not offer a choice of tools, and do not wait for confirmation. If anything is unclear, make the best decision yourself and write your assumptions in a few lines at the end. Use whatever tool or format you have available to produce a design that can be seen and used.
+Start now and produce the finished design. Do not ask questions back, do not offer a choice of tools, and do not wait for confirmation. If anything is unclear, make the best decision yourself and write your assumptions in a few lines at the end. Build the design right here, in the platform where you are reading this prompt (for example as an artifact or an HTML preview if you have one), and do not move to another platform yet. Do not use connectors such as Figma unless asked later.
 
 ${lines([
   `**What to design:** ${w.what}`,
