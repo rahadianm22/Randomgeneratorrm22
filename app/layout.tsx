@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Urbanist } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 
-const display = Urbanist({
+// Geist, the typeface beUI is shown in.
+const display = Geist({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import BriefCard, { NO_LOCKS, type LockPart, type Locks } from "@/components/BriefCard";
 import PRDPanel from "@/components/PRDPanel";
 import HistoryView from "@/components/HistoryView";
 import TicketTracker from "@/components/TicketTracker";
+import { Tabs, TabsList, TabsTrigger } from "@/components/beui/tabs";
 import DrawOptions, {
   activeFilters,
   DEFAULT_OPTIONS,
@@ -85,6 +86,8 @@ export default function Home() {
   const [fresh, setFresh] = useState<{ key: string; id: string; offscreen: boolean } | null>(
     null,
   );
+  // Set by a pull: once the new ticket is on screen, jump to its tracker.
+  const jumpToTracker = useRef(false);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>("main");
   const [lang, setLang] = useState<Lang>("en");
@@ -138,6 +141,11 @@ export default function Home() {
     setNotice(null);
     addTicket(next);
     announce(next);
+    // The choices were for this pull only: put them back, close the panel
+    // and take the person to the new ticket.
+    setOptions(DEFAULT_OPTIONS);
+    setShowOptions(false);
+    jumpToTracker.current = true;
   }
 
   function announce(next: Brief) {
@@ -329,6 +337,17 @@ export default function Home() {
   // often pushes it below the fold. Clear everything after a few seconds.
   useEffect(() => {
     if (!fresh) return;
+    if (jumpToTracker.current) {
+      jumpToTracker.current = false;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      requestAnimationFrame(() =>
+        document
+          .getElementById("ticket-tracker")
+          ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }),
+      );
+      const id = setTimeout(() => setFresh(null), 5000);
+      return () => clearTimeout(id);
+    }
     const card = document.getElementById("brief-export");
     if (card && card.getBoundingClientRect().top > window.innerHeight - 120) {
       setFresh((f) => (f && !f.offscreen ? { ...f, offscreen: true } : f));
@@ -355,11 +374,11 @@ export default function Home() {
         <div className="mx-auto flex h-full max-w-[880px] items-center justify-between gap-4 px-4 sm:px-8">
           <span className="flex items-center gap-2.5 text-base font-bold">
             <svg viewBox="0 0 64 64" className="h-8 w-8 flex-none" aria-hidden="true">
-              <rect width="64" height="64" rx="14" fill="#015099" />
+              <rect width="64" height="64" rx="14" fill="#1d6fe8" />
               <g transform="rotate(-12 32 32)">
                 <path fill="#fff" d="M17 19h30a4 4 0 0 1 4 4v5a4 4 0 0 0 0 8v5a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4v-5a4 4 0 0 0 0-8v-5a4 4 0 0 1 4-4z" />
-                <path stroke="#015099" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="0.1 5" d="M40 23.5v17" />
-                <path fill="#015099" d="M26 25.5c.7 4.3 2.2 5.8 6.5 6.5-4.3.7-5.8 2.2-6.5 6.5-.7-4.3-2.2-5.8-6.5-6.5 4.3-.7 5.8-2.2 6.5-6.5z" />
+                <path stroke="#1d6fe8" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="0.1 5" d="M40 23.5v17" />
+                <path fill="#1d6fe8" d="M26 25.5c.7 4.3 2.2 5.8 6.5 6.5-4.3.7-5.8 2.2-6.5 6.5-.7-4.3-2.2-5.8-6.5-6.5 4.3-.7 5.8-2.2 6.5-6.5z" />
               </g>
             </svg>
             {t.credit}
@@ -381,21 +400,19 @@ export default function Home() {
           </p>
         </div>
 
-        <div
-          role="tablist"
-          className="no-print sticky top-16 z-30 mt-8 flex gap-6 border-b border-line bg-wash sm:mt-10"
+        <Tabs
+          variant="underline"
+          value={tab}
+          onValueChange={(k) => setTab(k as Tab)}
+          className="no-print sticky top-16 z-30 mt-8 bg-wash sm:mt-10"
         >
+          <TabsList className="w-full gap-6 border-line">
           {(["main", "history"] as const).map((k) => (
-            <button
+            <TabsTrigger
               key={k}
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => setTab(k)}
-              className={`-mb-px flex min-h-11 items-center gap-2 border-b-2 text-[15px] font-semibold transition-colors ${
-                tab === k
-                  ? "border-ink text-fg"
-                  : "border-transparent text-muted hover:text-fg"
-              }`}
+              value={k}
+              indicatorClassName="h-0.5"
+              className="gap-2 px-0 text-[15px] font-semibold"
             >
               {k === "main" ? t.main : t.history}
               {k === "main" && running && (
@@ -408,9 +425,10 @@ export default function Home() {
                   {log.length}
                 </span>
               )}
-            </button>
+            </TabsTrigger>
           ))}
-        </div>
+          </TabsList>
+        </Tabs>
 
         {tab === "main" ? (
           <div>
@@ -423,14 +441,14 @@ export default function Home() {
                 <button onClick={() => draw(false)} className="btn btn-primary">
                   {t.pull}
                   {options.level !== "normal" && (
-                    <span className="rounded-full bg-paper/20 px-2 text-xs font-semibold max-[400px]:hidden">
+                    <span className="rounded-full bg-white/20 px-2 text-xs font-semibold max-[400px]:hidden">
                       {t.levels[options.level]}
                     </span>
                   )}
                 </button>
                 <button
                   onClick={() => draw(true)}
-                  className="btn btn-outline border-ember text-ember"
+                  className="btn btn-accent"
                 >
                   {t.crazy}
                 </button>

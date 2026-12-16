@@ -15,6 +15,7 @@ import {
   type ColorChoice,
   type HarmonyChoice,
 } from "@/lib/colors";
+import { Tabs, TabsList, TabsTrigger } from "@/components/beui/tabs";
 import { SCOPES, SYSTEMS, type Scope, type SystemChoice } from "@/lib/systems";
 
 export type Options = {
@@ -76,6 +77,12 @@ function Swatch({ hex }: { hex: string }) {
     />
   );
 }
+
+// beUI segment tabs stretched to three equal columns. The hint line is
+// hidden on phones, where three columns leave no room for it.
+const segmentList = "grid w-full grid-cols-3 bg-wash p-1";
+const segmentTrigger =
+  "flex min-h-11 w-full whitespace-normal px-2 py-1.5 text-center leading-tight";
 
 // The Indonesian label of a category is the one used by its first task.
 const categoryLabel = (name: string, lang: Lang) =>
@@ -148,7 +155,7 @@ export default function DrawOptions({
           type="button"
           onClick={() => onChange(DEFAULT_OPTIONS)}
           disabled={activeFilters(options) === 0}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-input px-3.5 text-sm font-medium text-fg transition-colors hover:bg-wash disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+          className="inline-flex min-h-9 flex-none items-center gap-1.5 whitespace-nowrap rounded-full border border-input px-3.5 text-sm font-medium text-fg transition-colors hover:bg-wash disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 flex-none" aria-hidden="true">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -161,46 +168,44 @@ export default function DrawOptions({
 
       <fieldset className="mt-4">
         <legend className="text-sm font-semibold">{t.levelLabel}</legend>
-        <div className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-wash p-1">
-          {(["easy", "normal", "hard"] as const).map((lv) => (
-            <button
-              key={lv}
-              type="button"
-              aria-pressed={options.level === lv}
-              onClick={() => onChange({ ...options, level: lv })}
-              className={`flex min-h-11 flex-col items-center justify-center rounded-md px-2 py-1.5 text-center transition-colors ${
-                options.level === lv
-                  ? "bg-paper text-fg shadow-sm"
-                  : "text-muted hover:text-fg"
-              }`}
-            >
-              <span className="text-sm font-semibold">{t.levels[lv]}</span>
-              <span className="text-xs">{t.levelHints[lv]}</span>
-            </button>
-          ))}
-        </div>
+        <Tabs
+          variant="segment"
+          value={options.level}
+          onValueChange={(lv) => onChange({ ...options, level: lv as Options["level"] })}
+          className="mt-2"
+        >
+          <TabsList aria-label={t.levelLabel} className={segmentList}>
+            {(["easy", "normal", "hard"] as const).map((lv) => (
+              <TabsTrigger key={lv} value={lv} className={segmentTrigger}>
+                <span className="flex flex-col items-center">
+                  <span className="text-sm font-semibold">{t.levels[lv]}</span>
+                  <span className="hidden text-xs font-normal sm:block">{t.levelHints[lv]}</span>
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </fieldset>
 
       <fieldset className="mt-5">
         <legend className="text-sm font-semibold">{t.scopeLabel}</legend>
-        <div className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-wash p-1">
-          {SCOPES.map((sc) => (
-            <button
-              key={sc}
-              type="button"
-              aria-pressed={options.scope === sc}
-              onClick={() => onChange({ ...options, scope: sc })}
-              className={`flex min-h-11 flex-col items-center justify-center rounded-md px-2 py-1.5 text-center transition-colors ${
-                options.scope === sc
-                  ? "bg-paper text-fg shadow-sm"
-                  : "text-muted hover:text-fg"
-              }`}
-            >
-              <span className="text-sm font-semibold">{t.scopes[sc]}</span>
-              <span className="text-xs">{t.scopeHints[sc]}</span>
-            </button>
-          ))}
-        </div>
+        <Tabs
+          variant="segment"
+          value={options.scope}
+          onValueChange={(sc) => onChange({ ...options, scope: sc as Scope })}
+          className="mt-2"
+        >
+          <TabsList aria-label={t.scopeLabel} className={segmentList}>
+            {SCOPES.map((sc) => (
+              <TabsTrigger key={sc} value={sc} className={segmentTrigger}>
+                <span className="flex flex-col items-center">
+                  <span className="text-sm font-semibold">{t.scopes[sc]}</span>
+                  <span className="hidden text-xs font-normal sm:block">{t.scopeHints[sc]}</span>
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </fieldset>
 
       <fieldset className="mt-5">

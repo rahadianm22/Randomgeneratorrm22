@@ -36,7 +36,10 @@ export default function TicketTracker({
   const done = brief.done === true;
   const pinned = brief.pinned === true;
   return (
-    <div className="no-print mt-6 rounded-2xl border border-line bg-paper p-4 sm:p-5">
+    <div
+      id="ticket-tracker"
+      className="no-print mt-6 scroll-mt-28 rounded-2xl border border-line bg-paper p-4 sm:scroll-mt-[190px] sm:p-5"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={() => onChange({ done: !done })}
