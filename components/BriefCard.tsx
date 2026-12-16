@@ -2,6 +2,21 @@ import type { ReactNode } from "react";
 import { briefText, dailyTag, type Brief } from "@/lib/generate";
 import { ui, type Lang } from "@/lib/i18n";
 import { NO_SYSTEM, SYSTEMS } from "@/lib/systems";
+import { paletteOf } from "@/lib/colors";
+
+function ColorDot({ hex, label }: { hex: string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-base font-semibold">
+      <span
+        aria-hidden="true"
+        className="h-5 w-5 flex-none rounded-full border border-black/15"
+        style={{ background: hex }}
+      />
+      <span className="sr-only">{label} </span>
+      {hex.toUpperCase()}
+    </span>
+  );
+}
 
 export type LockPart = "task" | "platform" | "rules";
 export type Locks = Record<LockPart, boolean>;
@@ -65,6 +80,7 @@ export default function BriefCard({
     [t.scopeLabel, t.scopes[brief.scope], null],
     [t.systemLabel, brief.system === NO_SYSTEM ? t.noSystem : SYSTEMS[brief.system].name, null],
   ];
+  const pal = brief.primary && brief.harmony ? paletteOf(brief.primary, brief.harmony) : null;
   const rules = text.constraints;
 
   return (
@@ -106,6 +122,27 @@ export default function BriefCard({
             {action}
           </div>
         ))}
+        <div className="sm:col-span-2">
+          <dt className="text-sm text-muted">{t.colorLabel}</dt>
+          <dd className="mt-1 text-lg font-semibold">
+            {pal ? (
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <ColorDot hex={pal.primary} label={t.primaryLabel} />
+                <ColorDot hex={pal.secondary} label={t.secondaryLabel} />
+                <span className="text-sm font-normal text-muted">
+                  {t.harmonies[pal.harmony]}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-sm font-normal text-muted">
+                  <span aria-hidden="true" className="h-5 w-5 rounded-full border border-black/15" style={{ background: pal.light }} />
+                  <span aria-hidden="true" className="h-5 w-5 rounded-full border border-black/15" style={{ background: pal.dark }} />
+                  {t.tertiaryNote}
+                </span>
+              </span>
+            ) : (
+              t.freeColor
+            )}
+          </dd>
+        </div>
       </dl>
 
       <div className="mt-8 flex items-start gap-2 rounded-lg bg-wash px-5 py-4">

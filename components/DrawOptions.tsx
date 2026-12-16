@@ -5,6 +5,16 @@ import { CATEGORIES, countMatches, type Level } from "@/lib/generate";
 import { ui, type Lang } from "@/lib/i18n";
 import { GENTLE_PLATFORMS, pools } from "@/lib/pools";
 import { poolsId } from "@/lib/pools.id";
+import {
+  HARMONIES,
+  PRIMARIES,
+  colorName,
+  isHex,
+  neutralsOf,
+  secondaryOf,
+  type ColorChoice,
+  type HarmonyChoice,
+} from "@/lib/colors";
 import { NO_SYSTEM, SCOPES, SYSTEMS, type Scope, type SystemChoice } from "@/lib/systems";
 
 export type Options = {
@@ -13,6 +23,8 @@ export type Options = {
   categories: string[];
   scope: Scope;
   system: SystemChoice;
+  primary: ColorChoice;
+  harmony: HarmonyChoice;
 };
 
 export const DEFAULT_OPTIONS: Options = {
@@ -21,6 +33,8 @@ export const DEFAULT_OPTIONS: Options = {
   categories: [],
   scope: "full",
   system: NO_SYSTEM,
+  primary: "free",
+  harmony: "random",
 };
 
 export function restoreOptions(raw: unknown): Options {
@@ -39,6 +53,8 @@ export function restoreOptions(raw: unknown): Options {
       (typeof r.system === "number" && r.system >= 0 && r.system < SYSTEMS.length)
         ? r.system
         : NO_SYSTEM,
+    primary: r.primary === "random" || isHex(r.primary) ? r.primary : "free",
+    harmony: r.harmony && HARMONIES.includes(r.harmony as never) ? r.harmony : "random",
   };
 }
 
@@ -47,7 +63,19 @@ export const activeFilters = (o: Options) =>
   o.categories.length +
   (o.level === "normal" ? 0 : 1) +
   (o.scope === "full" ? 0 : 1) +
-  (o.system === NO_SYSTEM ? 0 : 1);
+  (o.system === NO_SYSTEM ? 0 : 1) +
+  (o.primary === "free" ? 0 : 1) +
+  (o.primary !== "free" && o.harmony !== "random" ? 1 : 0);
+
+function Swatch({ hex }: { hex: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="swatch h-4 w-4 flex-none rounded-full border border-black/15"
+      style={{ background: hex }}
+    />
+  );
+}
 
 // The Indonesian label of a category is the one used by its first task.
 const categoryLabel = (name: string, lang: Lang) =>
@@ -71,7 +99,7 @@ function Chip({
       aria-pressed={on}
       className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors ${
         on
-          ? "border-ink bg-ink text-white"
+          ? "border-ink bg-ink text-white [&_.swatch]:ring-2 [&_.swatch]:ring-white"
           : "border-input bg-paper text-fg hover:bg-wash"
       }`}
     >
@@ -97,6 +125,8 @@ export default function DrawOptions({
   const toggle = <T,>(list: T[], v: T) =>
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
   const matches = countMatches(options);
+  const fixedPrimary = isHex(options.primary) ? options.primary : null;
+  const customPrimary = !!fixedPrimary && !PRIMARIES.some((c) => c.hex === fixedPrimary);
   const categories = [...CATEGORIES].sort((a, b) =>
     categoryLabel(a, lang).localeCompare(categoryLabel(b, lang), lang),
   );
@@ -191,6 +221,97 @@ export default function DrawOptions({
             </Chip>
           ))}
         </div>
+      </fieldset>
+
+      <fieldset className="mt-5">
+        <legend className="text-sm font-semibold">{t.colorLabel}</legend>
+        <p className="mt-1 text-sm text-muted">{t.colorHint}</p>
+
+        <p className="mt-3 text-sm font-medium">{t.primaryLabel}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Chip
+            on={options.primary === "free"}
+            onClick={() => onChange({ ...options, primary: "free" })}
+          >
+            {t.freeColor}
+          </Chip>
+          <Chip
+            on={options.primary === "random"}
+            onClick={() => onChange({ ...options, primary: "random" })}
+          >
+            {t.randomColor}
+          </Chip>
+          {PRIMARIES.map((c) => (
+            <Chip
+              key={c.hex}
+              on={options.primary === c.hex}
+              onClick={() => onChange({ ...options, primary: c.hex })}
+            >
+              <Swatch hex={c.hex} />
+              {c[lang]}
+            </Chip>
+          ))}
+          <label
+            className={`relative inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-natuna ${
+              customPrimary
+                ? "border-ink bg-ink text-white [&_.swatch]:ring-2 [&_.swatch]:ring-white"
+                : "border-input bg-paper text-fg hover:bg-wash"
+            }`}
+          >
+            <Swatch
+              hex={customPrimary ? (options.primary as string) : "#ffffff"}
+            />
+            {customPrimary ? (options.primary as string).toUpperCase() : t.customColor}
+            <input
+              type="color"
+              value={fixedPrimary ?? "#1d6fe8"}
+              onChange={(e) => onChange({ ...options, primary: e.target.value.toLowerCase() })}
+              aria-label={t.customColor}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
+          </label>
+        </div>
+
+        {options.primary !== "free" && (
+          <>
+            <p className="mt-4 text-sm font-medium">{t.secondaryLabel}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Chip
+                on={options.harmony === "random"}
+                onClick={() => onChange({ ...options, harmony: "random" })}
+              >
+                {t.randomColor}
+              </Chip>
+              {HARMONIES.map((h) => {
+                const hex = fixedPrimary ? secondaryOf(fixedPrimary, h) : null;
+                return (
+                  <Chip
+                    key={h}
+                    on={options.harmony === h}
+                    onClick={() => onChange({ ...options, harmony: h })}
+                  >
+                    {hex && <Swatch hex={hex} />}
+                    {t.harmonies[h]}
+                    {hex && (
+                      <span className="sr-only">{`, ${colorName(hex, lang)} ${hex}`}</span>
+                    )}
+                  </Chip>
+                );
+              })}
+            </div>
+
+            <p className="mt-4 text-sm font-medium">{t.tertiaryLabel}</p>
+            <div className="mt-2 flex items-center gap-2 text-sm text-muted">
+              {fixedPrimary && (
+                <>
+                  <Swatch hex={neutralsOf(fixedPrimary).light} />
+                  <Swatch hex={neutralsOf(fixedPrimary).dark} />
+                </>
+              )}
+              {t.tertiaryNote}
+            </div>
+          </>
+        )}
       </fieldset>
 
       <fieldset className="mt-5">

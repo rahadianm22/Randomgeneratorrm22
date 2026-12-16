@@ -127,6 +127,8 @@ export default function Home() {
       categories: options.categories,
       scope: options.scope,
       system: options.system,
+      primary: options.primary,
+      harmony: options.harmony,
       lock,
     });
     if (!next) {

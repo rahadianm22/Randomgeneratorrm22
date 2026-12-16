@@ -9,6 +9,17 @@ import {
   type Scope,
   type SystemChoice,
 } from "./systems";
+import {
+  HARMONIES,
+  HARMONY_CODE,
+  PRIMARIES,
+  colorName,
+  isHex,
+  paletteOf,
+  type ColorChoice,
+  type Harmony,
+  type HarmonyChoice,
+} from "./colors";
 
 // A brief stores indices into the pools, not text, so the same brief can be
 // shown in English or Indonesian at any time. task, industry and audience
@@ -30,6 +41,10 @@ export type Brief = {
   scope: Scope;
   // Index into SYSTEMS, or NO_SYSTEM (-1) to design your own.
   system: number;
+  // Primary colour (hex) and the harmony rule for the secondary. No primary
+  // means the designer chooses the colours.
+  primary?: string;
+  harmony?: Harmony;
   // Same as level === "crazy"; kept because history groups by it.
   crazy: boolean;
   // Date key (YYYY-MM-DD) when this is a daily challenge.
@@ -166,6 +181,9 @@ export function restoreLog(raw: unknown): Brief[] {
       level,
       scope: SCOPES.includes(b.scope) ? b.scope : "full",
       system,
+      ...(isHex(b.primary)
+        ? { primary: b.primary, harmony: HARMONIES.includes(b.harmony) ? b.harmony : "complementary" }
+        : {}),
       crazy: level === "crazy",
       daily: typeof b.daily === "string" ? b.daily : undefined,
       createdAt: b.createdAt,
@@ -195,6 +213,9 @@ export type DrawRequest = {
   scope?: Scope;
   // Missing means no system.
   system?: SystemChoice;
+  // Missing means the designer picks the colours.
+  primary?: ColorChoice;
+  harmony?: HarmonyChoice;
   // Parts kept from the current ticket. Locks win over the filters.
   lock?: { task?: number; platform?: number; constraints?: number[] };
   // Seeded random for the daily challenge; Math.random otherwise.
@@ -276,6 +297,19 @@ export function drawBrief(req: DrawRequest): Brief | null {
         ? choice
         : NO_SYSTEM;
 
+  const primaryChoice = req.primary ?? "free";
+  const primary =
+    primaryChoice === "random"
+      ? pick(PRIMARIES).hex
+      : isHex(primaryChoice)
+        ? primaryChoice
+        : undefined;
+  const harmony: Harmony | undefined = primary
+    ? !req.harmony || req.harmony === "random"
+      ? pick(HARMONIES)
+      : req.harmony
+    : undefined;
+
   return {
     id: req.preview ? "000" : nextId(),
     task,
@@ -287,6 +321,7 @@ export function drawBrief(req: DrawRequest): Brief | null {
     level: req.level,
     scope: req.scope ?? "full",
     system,
+    ...(primary ? { primary, harmony } : {}),
     crazy,
     createdAt: Date.now(),
   };
@@ -356,8 +391,9 @@ const LEVEL_CODE: Record<Level, string> = { easy: "e", normal: "n", hard: "h", c
 
 const SCOPE_CODE: Record<Scope, string> = { shot: "s", key: "k", full: "f" };
 
-// task.platform.rules.level.style.scope.system[.daily], e.g. "12.3.0-5.h.0.k.2".
-// Links made before scope and system existed end at style (or style.daily).
+// task.platform.rules.level.style.scope.system.colour[.daily], e.g.
+// "12.3.0-5.h.0.k.2.015099c". Colour is "x" or the primary hex plus a harmony
+// letter. Older links end at style or at system, optionally followed by daily.
 export function encodeBrief(b: Brief): string {
   const parts = [
     b.task,
@@ -367,6 +403,7 @@ export function encodeBrief(b: Brief): string {
     b.style,
     SCOPE_CODE[b.scope],
     b.system === NO_SYSTEM ? "x" : b.system,
+    b.primary && b.harmony ? b.primary.slice(1) + HARMONY_CODE[b.harmony] : "x",
   ].map(String);
   if (b.daily) parts.push(b.daily.replaceAll("-", ""));
   return parts.join(".");
@@ -376,7 +413,16 @@ export function decodeBrief(code: string): Brief | null {
   const all = code.split(".");
   const [task, platform, rules, level, style] = all;
   const old = all.length <= 6;
-  const daily = old ? all[5] : all[7];
+  const isDaily = (v?: string) => !!v && /^\d{8}$/.test(v);
+  // Without the colour part, the 8th part (if any) is the daily date.
+  const hasColor = !old && all.length > 7 && !isDaily(all[7]);
+  const daily = old ? all[5] : all[hasColor ? 8 : 7];
+  const colorCode = hasColor ? all[7] : "x";
+  const colorMatch = /^([0-9a-f]{6})([a-z])$/.exec(colorCode);
+  const harmony = colorMatch
+    ? HARMONIES.find((h) => HARMONY_CODE[h] === colorMatch[2])
+    : undefined;
+  if (colorCode !== "x" && !harmony) return null;
   const scope = old ? "full" : SCOPES.find((x) => SCOPE_CODE[x] === all[5]);
   const system = old || all[6] === "x" ? NO_SYSTEM : Number(all[6]);
   const lvl = LEVELS.find((l) => LEVEL_CODE[l] === level);
@@ -396,6 +442,8 @@ export function decodeBrief(code: string): Brief | null {
       level: lvl,
       scope,
       system,
+      primary: colorMatch ? `#${colorMatch[1]}` : undefined,
+      harmony,
       daily: dailyKey,
     },
   ])[0];
@@ -445,6 +493,35 @@ function ruleLine(b: Brief, t: BriefText, lang: Lang): string {
   return `**${label}:** ${rules}${mode}`;
 }
 
+// Colour lines for the brief. Empty when the designer picks the colours.
+export function colorWords(b: Brief, lang: Lang): { line: string; rule: string } {
+  if (!b.primary || !b.harmony) return { line: "", rule: "" };
+  const t = ui[lang];
+  const pal = paletteOf(b.primary, b.harmony);
+  const sys = b.system === NO_SYSTEM ? null : SYSTEMS[b.system];
+  const rule = t.harmonies[b.harmony].toLowerCase();
+  if (lang === "id") {
+    return {
+      line: [
+        "**Warna:**",
+        `- Utama: ${colorName(pal.primary, lang)} ${pal.primary}`,
+        `- Kedua: ${colorName(pal.secondary, lang)} ${pal.secondary} (${rule} dari warna utama)`,
+        `- Ketiga: terang ${pal.light} untuk latar, gelap ${pal.dark} untuk teks`,
+      ].join("\n"),
+      rule: `Pakai warna utama untuk aksi dan bagian terpenting, warna kedua sebagai aksen secukupnya, dan warna terang/gelap untuk latar dan teks. Boleh memakai versi yang lebih muda atau lebih tua dari warna-warna ini, tetapi jangan menambah warna lain kecuali untuk pesan gagal atau berhasil. Teks harus tetap mudah dibaca di atas setiap warna.${sys ? ` Ganti warna bawaan ${sys.name} dengan palet ini.` : ""}`,
+    };
+  }
+  return {
+    line: [
+      "**Colours:**",
+      `- Primary: ${colorName(pal.primary, lang)} ${pal.primary}`,
+      `- Secondary: ${colorName(pal.secondary, lang)} ${pal.secondary} (${rule} to the primary)`,
+      `- Tertiary: light ${pal.light} for backgrounds, dark ${pal.dark} for text`,
+    ].join("\n"),
+    rule: `Use the primary for actions and the most important parts, the secondary as a sparing accent, and the light and dark for backgrounds and text. Lighter or darker versions of these are fine, but add no other colour except for error and success messages. Text must stay easy to read on every colour.${sys ? ` Replace the default ${sys.name} colours with this palette.` : ""}`,
+  };
+}
+
 // Wording that changes with the scope and design system, in both languages.
 function scopeWords(b: Brief, t: BriefText, lang: Lang) {
   const sys = b.system === NO_SYSTEM ? null : SYSTEMS[b.system];
@@ -466,6 +543,10 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
       ],
       full: [
         "Semua layar dalam alur, berurutan dari pertama kali dibuka sampai langkah terakhir. Sertakan tampilan untuk saat layar sedang memuat, ada yang gagal, masih kosong, atau sudah berhasil, di bagian yang memang membutuhkannya.",
+        "Komponen yang dipakai berulang dibuat sebagai komponen dengan varian (ukuran dan keadaan: biasa, disorot, ditekan, nonaktif, gagal), memakai auto layout, dan semua layer diberi nama yang rapi.",
+        "Warna, ukuran teks, jarak, dan sudut disimpan sebagai style atau variabel, lengkap dengan mode terang dan gelap.",
+        "File disusun per halaman: Sampul, Mulai di sini (cara pakai, font yang dipakai, lisensi), Gaya dasar, Komponen, dan Layar.",
+        "Gambar sampul dan beberapa gambar pratinjau untuk halaman jualan di marketplace seperti UI8 atau Gumroad.",
         "Penjelasan singkat: apa yang ingin dicapai pengguna di tiap tahap, apa yang didahulukan, dan apa yang sengaja dihilangkan.",
       ],
     }[b.scope];
@@ -473,14 +554,18 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
       what,
       deliver: [
         ...deliver,
-        sys
-          ? `Daftar komponen ${sys.name} yang dipakai, dan apa saja yang kamu sesuaikan (misalnya warna utama).`
-          : "Daftar warna, ukuran teks, dan jarak yang dipakai, supaya orang lain bisa membangunnya kembali.",
+        ...(sys
+          ? [`Daftar komponen ${sys.name} yang dipakai, dan apa saja yang kamu sesuaikan (misalnya warna utama).`]
+          : b.scope === "full"
+            ? []
+            : ["Daftar warna, ukuran teks, dan jarak yang dipakai, supaya orang lain bisa membangunnya kembali."]),
       ],
       flowRule:
         b.scope === "shot"
           ? "Layarnya harus terasa nyata: isi dengan data dan keadaan yang masuk akal, bukan layar kosong yang terlalu rapi."
-          : "Alurnya harus utuh: pengguna bisa pindah dari satu layar ke layar berikutnya tanpa ada langkah yang loncat.",
+          : b.scope === "full"
+            ? "Alurnya harus utuh: pengguna bisa pindah dari satu layar ke layar berikutnya tanpa ada langkah yang loncat. Karena untuk dijual, pakai hanya font, ikon, dan gambar yang lisensinya boleh dipakai untuk produk komersial."
+            : "Alurnya harus utuh: pengguna bisa pindah dari satu layar ke layar berikutnya tanpa ada langkah yang loncat.",
       systemLine: sys
         ? [
             `**Sistem desain / library:** ${sys.name} (${sys.url})`,
@@ -493,12 +578,12 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
             .join("\n")
         : "",
       systemRule: sys
-        ? `Pakai komponen dan gaya dari ${sys.name} sebanyak mungkin. Kalau komponen yang dibutuhkan tidak ada, buat sendiri dengan gaya yang sama, dan jangan dicampur dengan library lain.`
+        ? `Pakai komponen dan gaya dari ${sys.name} sebanyak mungkin. Kalau komponen yang dibutuhkan tidak ada, buat sendiri dengan gaya yang sama, dan jangan dicampur dengan library lain.${b.scope === "full" ? ` Sebelum dijual, cek dulu apakah lisensi ${sys.name} mengizinkannya.` : ""}`
         : "",
       context: {
         shot: `Rancang satu layar terpenting dari ${task}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}. Layar ini untuk dipamerkan, jadi buat sebagus mungkin, tetapi tetap anggap aturan dan penggunanya nyata.`,
         key: `Rancang layar-layar utama dari ${task}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}. Ini hanya latihan, tetapi anggap aturan dan penggunanya nyata. Tantangannya: memilih layar yang paling penting dan mendesainnya dengan baik.`,
-        full: `Rancang seluruh alur ${task}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}. Ini hanya latihan, tetapi anggap aturan dan penggunanya nyata. Tantangannya: mendesain dengan baik di dalam batasan yang tidak kamu pilih sendiri.`,
+        full: `Rancang seluruh alur ${task}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}, sebagai UI kit yang siap dijual di marketplace seperti UI8 atau Gumroad. Anggap aturan dan penggunanya nyata. Tantangannya: mendesain dengan baik di dalam batasan yang tidak kamu pilih sendiri, lalu merapikan file-nya sampai layak dibeli orang.`,
       }[b.scope],
       steps: {
         shot: [
@@ -512,17 +597,18 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
         full: [
           "Rancang alur lengkap, layar demi layar dan berurutan, dari pertama kali dibuka sampai langkah terakhir.",
           "Tampilkan juga saat layar sedang memuat, ada yang gagal, masih kosong, atau sudah berhasil, di bagian yang memang membutuhkannya.",
+          "Rapikan file-nya seperti UI kit: komponen dengan varian, style atau variabel untuk warna dan teks, mode terang dan gelap, dan halaman Mulai di sini untuk pembeli.",
         ],
       }[b.scope],
       success: {
         shot: "Orang yang melihat layarnya langsung paham apa yang sedang terjadi dan apa yang harus dilakukan, dan jelas terlihat bahwa aturannya dipatuhi.",
         key: "Orang yang melihatnya bisa mengikuti perjalanan dari layar pertama sampai tujuan tercapai tanpa penjelasan, dan jelas terlihat bahwa aturannya dipatuhi di setiap layar.",
-        full: "Orang yang melihatnya bisa mengikuti alur dari layar pertama sampai terakhir tanpa penjelasan, dan jelas terlihat bahwa aturannya dipatuhi di setiap layar.",
+        full: "Orang yang melihatnya bisa mengikuti alur dari layar pertama sampai terakhir tanpa penjelasan, aturannya jelas dipatuhi di setiap layar, dan pembeli bisa langsung memakai ulang komponennya untuk proyeknya sendiri tanpa merapikan apa pun dulu.",
       }[b.scope],
       skipFirst: {
         shot: "Layar lain selain layar yang dipilih",
         key: "Layar pendukung dan keadaan seperti memuat atau gagal",
-        full: "Layar lain di luar alur ini",
+        full: "Layar lain di luar alur ini, dan kode untuk membangunnya: cukup file desainnya",
       }[b.scope],
     };
   }
@@ -542,6 +628,10 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
     ],
     full: [
       "Every screen of the flow, in order, from the first time it is opened to the last step. Include what the screen looks like while loading, when something goes wrong, when it is empty, and when it is done, wherever the flow needs them.",
+      "Anything used more than once is a component with variants (sizes and states: default, hover, pressed, disabled, error), built with auto layout, and every layer has a clear name.",
+      "Colours, text sizes, spacing, and corner radius are saved as styles or variables, with a light and a dark mode.",
+      "The file is organised in pages: Cover, Start here (how to use it, fonts used, licence), Foundations, Components, and Screens.",
+      "A cover image and a few preview images for a sales page on a marketplace such as UI8 or Gumroad.",
       "A short explanation: what the person is trying to do at each stage, what each screen puts first, and what you chose to leave out.",
     ],
   }[b.scope];
@@ -549,14 +639,18 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
     what,
     deliver: [
       ...deliver,
-      sys
-        ? `A list of the ${sys.name} components you used, and what you adjusted (for example the main colour).`
-        : "A list of the colours, text sizes, and spacing you used, so someone else could rebuild it.",
+      ...(sys
+        ? [`A list of the ${sys.name} components you used, and what you adjusted (for example the main colour).`]
+        : b.scope === "full"
+          ? []
+          : ["A list of the colours, text sizes, and spacing you used, so someone else could rebuild it."]),
     ],
     flowRule:
       b.scope === "shot"
         ? "The screen must feel real: fill it with believable data and states, not a too-tidy empty screen."
-        : "The flow must hold together: a person can move from each screen to the next with no missing step.",
+        : b.scope === "full"
+          ? "The flow must hold together: a person can move from each screen to the next with no missing step. Because it is for sale, use only fonts, icons, and images whose licence allows commercial products."
+          : "The flow must hold together: a person can move from each screen to the next with no missing step.",
     systemLine: sys
       ? [
           `**Design system / library:** ${sys.name} (${sys.url})`,
@@ -569,12 +663,12 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
           .join("\n")
       : "",
     systemRule: sys
-      ? `Use components and styling from ${sys.name} as much as you can. If a component you need is missing, build it in the same style, and do not mix in another library.`
+      ? `Use components and styling from ${sys.name} as much as you can. If a component you need is missing, build it in the same style, and do not mix in another library.${b.scope === "full" ? ` Before selling it, check that the ${sys.name} licence allows that.` : ""}`
       : "",
     context: {
       shot: `Design the single most important screen of ${task}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category. It is meant to be shown off, so make it as good as you can, but still treat the rule and the people using it as real.`,
       key: `Design the key screens of ${task}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category. This is practice, but treat the rule and the people using it as real. The point is choosing the screens that matter and designing them well.`,
-      full: `Design the whole flow of ${task}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category. This is practice, but treat the rule and the people using it as real. The point is designing well inside a limit you did not choose.`,
+      full: `Design the whole flow of ${task}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category, as a UI kit ready to sell on a marketplace such as UI8 or Gumroad. Treat the rule and the people using it as real. The point is designing well inside a limit you did not choose, then tidying the file until someone would pay for it.`,
     }[b.scope],
     steps: {
       shot: [
@@ -588,17 +682,18 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
       full: [
         "Design the complete flow, screen by screen and in order, from the first time it is opened to the final step.",
         "Also show what the screen looks like while loading, when something goes wrong, when it is empty, and when it is done, wherever the flow needs them.",
+        "Tidy the file like a UI kit: components with variants, styles or variables for colour and text, light and dark modes, and a Start here page for buyers.",
       ],
     }[b.scope],
     success: {
       shot: "Someone looking at the screen understands at once what is happening and what to do next, and can see the rule was really followed.",
       key: "Someone looking at it can follow the journey from the first screen to the goal without any explanation, and can see the rule was really followed on every screen.",
-      full: "Someone looking at it can follow the flow from the first screen to the last without any explanation, and can see the rule was really followed on every screen.",
+      full: "Someone looking at it can follow the flow from the first screen to the last without any explanation, the rule is clearly followed on every screen, and a buyer can reuse the components in their own project without tidying anything first.",
     }[b.scope],
     skipFirst: {
       shot: "Any screen other than the one you chose",
       key: "Supporting screens, and states like loading or errors",
-      full: "Any screen that is not part of this flow",
+      full: "Any screen that is not part of this flow, and the code to build it: the design file is enough",
     }[b.scope],
   };
 }
@@ -607,6 +702,7 @@ export function buildPrompt(b: Brief, lang: Lang): string {
   const t = briefText(b, lang);
   const w = scopeWords(b, t, lang);
   const rule = ruleLine(b, t, lang);
+  const c = colorWords(b, lang);
   const hasRule = t.constraints.length > 0;
   const lines = (items: string[]) => items.filter(Boolean).join("\n");
   const numbered = w.deliver.map((d, i) => `${i + 1}. ${d}`).join("\n");
@@ -619,6 +715,7 @@ ${lines([
   `**Pengguna:** ${t.audience}`,
   `**Tampilan:** ${t.style}`,
   w.systemLine,
+  c.line,
   rule,
 ])}
 
@@ -633,6 +730,7 @@ ${lines([
     ? `- Patuhi aturan di atas ${b.scope === "shot" ? "di layar ini" : "pada setiap layar"}. Kalau bertentangan dengan kebiasaan umum, tinggalkan kebiasaan itu.`
     : "",
   w.systemRule ? `- ${w.systemRule}` : "",
+  c.rule ? `- ${c.rule}` : "",
   `- ${w.flowRule}`,
   "- Pakai teks yang sungguhan, bukan teks pengisi atau label sementara.",
   "- Semua elemen yang bisa diklik harus jelas terlihat saat sedang dipilih.",
@@ -647,6 +745,7 @@ ${lines([
   `**Who uses it:** ${t.audience}`,
   `**How it should look:** ${t.style}`,
   w.systemLine,
+  c.line,
   rule,
 ])}
 
@@ -661,6 +760,7 @@ ${lines([
     ? `- Follow the rules above ${b.scope === "shot" ? "on this screen" : "on every screen"}. If they clash with the usual way of doing things, break the usual way.`
     : "",
   w.systemRule ? `- ${w.systemRule}` : "",
+  c.rule ? `- ${c.rule}` : "",
   `- ${w.flowRule}`,
   "- Write real words. No filler text, no placeholder labels.",
   "- Anything a person can click must clearly show when it is selected.",
@@ -680,6 +780,7 @@ export type PRD = {
 export function buildPRD(b: Brief, lang: Lang): PRD {
   const t = briefText(b, lang);
   const w = scopeWords(b, t, lang);
+  const c = colorWords(b, lang);
   if (lang === "id") {
     return {
       context: w.context,
@@ -689,6 +790,7 @@ export function buildPRD(b: Brief, lang: Lang): PRD {
         ...w.steps,
         `Tampilan harus seperti ini: ${lcFirst(t.style)}.`,
         ...(w.systemRule ? [w.systemRule] : []),
+        ...(c.line ? [`Palet warna: utama ${b.primary}, kedua ${paletteOf(b.primary!, b.harmony!).secondary}, terang dan gelap untuk latar dan teks. ${c.rule}`] : []),
         t.constraints.length
           ? `Patuhi ${t.constraints.length > 1 ? "kedua aturan" : "aturan"} berikut ${b.scope === "shot" ? "di layar ini" : "di setiap layar"}, walaupun bertentangan dengan kebiasaan umum: ${joinRules(t.constraints, lang)}.`
           : "Tidak ada aturan khusus. Fokus ke alur yang rapi, jelas, dan mudah dipakai.",
@@ -711,6 +813,7 @@ export function buildPRD(b: Brief, lang: Lang): PRD {
       ...w.steps,
       `Make it look like this: ${lcFirst(t.style)}.`,
       ...(w.systemRule ? [w.systemRule] : []),
+      ...(c.line ? [`Colour palette: primary ${b.primary}, secondary ${paletteOf(b.primary!, b.harmony!).secondary}, light and dark for backgrounds and text. ${c.rule}`] : []),
       t.constraints.length
         ? `Follow ${t.constraints.length > 1 ? "both rules" : "the rule"} ${b.scope === "shot" ? "on this screen" : "on every screen"}, even where it clashes with the usual way: ${joinRules(t.constraints, lang)}.`
         : "No special rule. Focus on a flow that is clean, clear, and easy to use.",
@@ -740,6 +843,7 @@ export function buildDesignMd(b: Brief, lang: Lang): string {
     `- **${t.look}:** ${x.style}`,
     `- **${t.scopeLabel}:** ${t.scopes[b.scope]}`,
     `- **${t.systemLabel}:** ${b.system === NO_SYSTEM ? t.noSystem : SYSTEMS[b.system].name}`,
+    `- **${t.colorLabel}:** ${b.primary && b.harmony ? `${b.primary} + ${paletteOf(b.primary, b.harmony).secondary} (${t.harmonies[b.harmony]})` : t.freeColor}`,
     x.constraints.length > 1
       ? `- **${t.rules}:**\n${x.constraints.map((r, i) => `  ${i + 1}. ${r}`).join("\n")}`
       : `- **${t.rule}:** ${x.constraints[0] ?? t.noRule}`,
