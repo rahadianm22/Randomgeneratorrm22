@@ -142,17 +142,20 @@ export default function DrawOptions({
       aria-label={t.optionsTitle}
       className="no-print mt-4 rounded-2xl border border-line bg-paper p-4 sm:p-5"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-bold">{t.optionsTitle}</h2>
-        {activeFilters(options) > 0 && (
-          <button
-            type="button"
-            onClick={() => onChange(DEFAULT_OPTIONS)}
-            className="text-sm text-muted underline underline-offset-4 hover:text-fg"
-          >
-            {t.resetFilters}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => onChange(DEFAULT_OPTIONS)}
+          disabled={activeFilters(options) === 0}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-input px-3.5 text-sm font-medium text-fg transition-colors hover:bg-wash disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 flex-none" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          {t.resetFilters}
+        </button>
       </div>
       <p className="mt-1 text-sm text-muted">{t.optionsHint}</p>
 
