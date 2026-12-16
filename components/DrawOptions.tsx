@@ -86,18 +86,23 @@ function Chip({
   onClick,
   children,
   hint,
+  blocked,
 }: {
   on: boolean;
   onClick: () => void;
   children: ReactNode;
   hint?: string;
+  // Picking this would leave no ticket that fits.
+  blocked?: string | false;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors ${
+      disabled={!!blocked && !on}
+      title={blocked && !on ? blocked : undefined}
+      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-paper ${
         on
           ? "border-ink bg-ink text-white [&_.swatch]:ring-2 [&_.swatch]:ring-white"
           : "border-input bg-paper text-fg hover:bg-wash"
@@ -196,6 +201,59 @@ export default function DrawOptions({
       </fieldset>
 
       <fieldset className="mt-5">
+        <legend className="text-sm font-semibold">{t.platformFilter}</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Chip
+            on={options.platforms.length === 0}
+            onClick={() => onChange({ ...options, platforms: [] })}
+          >
+            {t.any}
+          </Chip>
+          {p.platforms.map((name, i) => (
+            <Chip
+              key={name}
+              blocked={
+                countMatches({ ...options, platforms: toggle(options.platforms, i) }) === 0 &&
+                t.chipBlocked
+              }
+              on={options.platforms.includes(i)}
+              onClick={() => onChange({ ...options, platforms: toggle(options.platforms, i) })}
+              hint={i >= GENTLE_PLATFORMS ? t.crazyOnly : undefined}
+            >
+              {name}
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="mt-5">
+        <legend className="text-sm font-semibold">{t.categoryFilter}</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Chip
+            on={options.categories.length === 0}
+            onClick={() => onChange({ ...options, categories: [] })}
+          >
+            {t.any}
+          </Chip>
+          {categories.map((name) => (
+            <Chip
+              key={name}
+              blocked={
+                countMatches({ ...options, categories: toggle(options.categories, name) }) === 0 &&
+                t.chipBlocked
+              }
+              on={options.categories.includes(name)}
+              onClick={() =>
+                onChange({ ...options, categories: toggle(options.categories, name) })
+              }
+            >
+              {categoryLabel(name, lang)}
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="mt-5">
         <legend className="text-sm font-semibold">{t.systemLabel}</legend>
         <p className="mt-1 text-sm text-muted">{t.systemHint}</p>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -214,6 +272,7 @@ export default function DrawOptions({
           {SYSTEMS.map((sys, i) => (
             <Chip
               key={sys.name}
+              blocked={countMatches({ ...options, system: i }) === 0 && t.chipBlocked}
               on={options.system === i}
               onClick={() => onChange({ ...options, system: i })}
             >
@@ -312,51 +371,6 @@ export default function DrawOptions({
             </div>
           </>
         )}
-      </fieldset>
-
-      <fieldset className="mt-5">
-        <legend className="text-sm font-semibold">{t.platformFilter}</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Chip
-            on={options.platforms.length === 0}
-            onClick={() => onChange({ ...options, platforms: [] })}
-          >
-            {t.any}
-          </Chip>
-          {p.platforms.map((name, i) => (
-            <Chip
-              key={name}
-              on={options.platforms.includes(i)}
-              onClick={() => onChange({ ...options, platforms: toggle(options.platforms, i) })}
-              hint={i >= GENTLE_PLATFORMS ? t.crazyOnly : undefined}
-            >
-              {name}
-            </Chip>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="mt-5">
-        <legend className="text-sm font-semibold">{t.categoryFilter}</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Chip
-            on={options.categories.length === 0}
-            onClick={() => onChange({ ...options, categories: [] })}
-          >
-            {t.any}
-          </Chip>
-          {categories.map((name) => (
-            <Chip
-              key={name}
-              on={options.categories.includes(name)}
-              onClick={() =>
-                onChange({ ...options, categories: toggle(options.categories, name) })
-              }
-            >
-              {categoryLabel(name, lang)}
-            </Chip>
-          ))}
-        </div>
       </fieldset>
 
       <p

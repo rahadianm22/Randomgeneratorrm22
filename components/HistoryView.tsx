@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { briefText, dailyTag, keyOf, type Brief } from "@/lib/generate";
+import { briefText, buildDesignMd, dailyTag, keyOf, type Brief } from "@/lib/generate";
 import { ui, type Lang } from "@/lib/i18n";
 
 export default function HistoryView({
@@ -23,6 +23,17 @@ export default function HistoryView({
 }) {
   const t = ui[lang];
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  async function copyPrompt(b: Brief) {
+    try {
+      await navigator.clipboard.writeText(buildDesignMd(b, lang));
+      setCopiedKey(keyOf(b));
+      setTimeout(() => setCopiedKey((k) => (k === keyOf(b) ? null : k)), 1600);
+    } catch {
+      setCopiedKey(null);
+    }
+  }
   // Pinned tickets first; the sort is stable so the rest keep newest-first.
   const byPin = (list: Brief[]) =>
     [...list].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
@@ -238,6 +249,21 @@ export default function HistoryView({
                           >
                             <svg viewBox="0 0 24 24" fill={brief.pinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" className="h-[18px] w-[18px]" aria-hidden="true">
                               <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" />
+                            </svg>
+                          </button>
+                          <button
+                            onClick={() => copyPrompt(brief)}
+                            aria-label={t.copyTicketPrompt(brief.id)}
+                            title={copiedKey === keyOf(brief) ? t.copied : t.copyTicketPrompt(brief.id)}
+                            className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
+                              copiedKey === keyOf(brief)
+                                ? "bg-ok-bg text-ok-fg"
+                                : "text-muted hover:bg-wash hover:text-fg"
+                            }`}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]" aria-hidden="true">
+                              <rect x="9" y="9" width="12" height="12" rx="2" />
+                              <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
                             </svg>
                           </button>
                           <button

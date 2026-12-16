@@ -467,7 +467,7 @@ export default function Home() {
               <DrawOptions options={options} lang={lang} onChange={setOptions} />
             )}
 
-            {noticeText && (
+            {noticeText && !(showOptions && notice?.kind === "noMatch") && (
               <div
                 role="status"
                 className={`no-print mt-4 flex items-start gap-3 rounded-lg px-4 py-3 text-[15px] ${

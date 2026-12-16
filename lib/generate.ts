@@ -526,6 +526,9 @@ export function colorWords(b: Brief, lang: Lang): { line: string; rule: string }
 function scopeWords(b: Brief, t: BriefText, lang: Lang) {
   const sys = b.system === NO_SYSTEM ? null : SYSTEMS[b.system];
   const task = lcFirst(t.task);
+  // "Mobile" alone reads badly inside a sentence.
+  const platform =
+    b.platform === 0 ? (lang === "id" ? "aplikasi mobile" : "mobile app") : lcFirst(t.platform);
   if (lang === "id") {
     const what = {
       shot: `Satu layar terpenting dari: ${t.task}`,
@@ -581,9 +584,9 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
         ? `Pakai komponen dan gaya dari ${sys.name} sebanyak mungkin. Kalau komponen yang dibutuhkan tidak ada, buat sendiri dengan gaya yang sama, dan jangan dicampur dengan library lain.${b.scope === "full" ? ` Sebelum dijual, cek dulu apakah lisensi ${sys.name} mengizinkannya.` : ""}`
         : "",
       context: {
-        shot: `Rancang satu layar terpenting dari ${task}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}. Layar ini untuk dipamerkan, jadi buat sebagus mungkin, tetapi tetap anggap aturan dan penggunanya nyata.`,
-        key: `Rancang layar-layar utama dari ${task}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}. Ini hanya latihan, tetapi anggap aturan dan penggunanya nyata. Tantangannya: memilih layar yang paling penting dan mendesainnya dengan baik.`,
-        full: `Rancang seluruh alur ${task}, untuk ${lcFirst(t.platform)} di kategori ${lcFirst(t.industry)}, sebagai UI kit yang siap dijual di marketplace seperti UI8 atau Gumroad. Anggap aturan dan penggunanya nyata. Tantangannya: mendesain dengan baik di dalam batasan yang tidak kamu pilih sendiri, lalu merapikan file-nya sampai layak dibeli orang.`,
+        shot: `Rancang satu layar terpenting dari ${task}, untuk ${platform} di kategori ${lcFirst(t.industry)}. Layar ini untuk dipamerkan, jadi buat sebagus mungkin, tetapi tetap anggap aturan dan penggunanya nyata.`,
+        key: `Rancang layar-layar utama dari ${task}, untuk ${platform} di kategori ${lcFirst(t.industry)}. Ini hanya latihan, tetapi anggap aturan dan penggunanya nyata. Tantangannya: memilih layar yang paling penting dan mendesainnya dengan baik.`,
+        full: `Rancang seluruh alur ${task}, untuk ${platform} di kategori ${lcFirst(t.industry)}, sebagai UI kit yang siap dijual di marketplace seperti UI8 atau Gumroad. Anggap aturan dan penggunanya nyata. Tantangannya: mendesain dengan baik di dalam batasan yang tidak kamu pilih sendiri, lalu merapikan file-nya sampai layak dibeli orang.`,
       }[b.scope],
       steps: {
         shot: [
@@ -666,9 +669,9 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
       ? `Use components and styling from ${sys.name} as much as you can. If a component you need is missing, build it in the same style, and do not mix in another library.${b.scope === "full" ? ` Before selling it, check that the ${sys.name} licence allows that.` : ""}`
       : "",
     context: {
-      shot: `Design the single most important screen of ${task}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category. It is meant to be shown off, so make it as good as you can, but still treat the rule and the people using it as real.`,
-      key: `Design the key screens of ${task}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category. This is practice, but treat the rule and the people using it as real. The point is choosing the screens that matter and designing them well.`,
-      full: `Design the whole flow of ${task}, as a ${lcFirst(t.platform)} in the ${lcFirst(t.industry)} category, as a UI kit ready to sell on a marketplace such as UI8 or Gumroad. Treat the rule and the people using it as real. The point is designing well inside a limit you did not choose, then tidying the file until someone would pay for it.`,
+      shot: `Design the single most important screen of ${task}, as a ${platform} in the ${lcFirst(t.industry)} category. It is meant to be shown off, so make it as good as you can, but still treat the rule and the people using it as real.`,
+      key: `Design the key screens of ${task}, as a ${platform} in the ${lcFirst(t.industry)} category. This is practice, but treat the rule and the people using it as real. The point is choosing the screens that matter and designing them well.`,
+      full: `Design the whole flow of ${task}, as a ${platform} in the ${lcFirst(t.industry)} category, as a UI kit ready to sell on a marketplace such as UI8 or Gumroad. Treat the rule and the people using it as real. The point is designing well inside a limit you did not choose, then tidying the file until someone would pay for it.`,
     }[b.scope],
     steps: {
       shot: [

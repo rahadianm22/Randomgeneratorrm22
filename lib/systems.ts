@@ -30,6 +30,10 @@ export const SYSTEMS: DesignSystem[] = [
     platforms: [0, 1, 2, 3],
   },
   { name: "Bencho", url: "bencho.dev", llms: "bencho.dev/llms.txt", platforms: [1, 2] },
+  // The three below are React Native libraries, so they cover phones and tablets.
+  { name: "HeroUI Native", url: "heroui.com/native", llms: "heroui.com/native/llms.txt", platforms: [0, 3] },
+  { name: "gluestack-ui", url: "gluestack.io/ui", llms: "gluestack.io/llms.txt", platforms: [0, 1, 3] },
+  { name: "Tamagui", url: "tamagui.dev", llms: "tamagui.dev/llms.txt", platforms: [0, 1, 3] },
 ];
 
 // -1 = no system: design your own.

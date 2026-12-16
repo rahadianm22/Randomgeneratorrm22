@@ -124,7 +124,7 @@ export const poolsId: Pool = {
   ],
   // The first GENTLE_PLATFORMS entries are the ones used outside Go Crazy.
   platforms: [
-    "Aplikasi mobile",
+    "Mobile",
     "Website",
     "Dashboard",
     "Aplikasi tablet",
