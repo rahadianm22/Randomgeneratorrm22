@@ -714,7 +714,12 @@ export function buildPrompt(b: Brief, lang: Lang): string {
   if (lang === "id") {
     return `# Brief desain
 
-Kerjakan langsung sekarang dan hasilkan desainnya sampai selesai. Jangan bertanya balik, jangan menawarkan pilihan alat, dan jangan menunggu konfirmasi. Kalau ada yang belum jelas, ambil keputusan terbaikmu sendiri, lalu tulis asumsinya dalam beberapa baris di akhir. Buat desainnya langsung di sini, di platform tempat kamu membaca prompt ini (misalnya sebagai artifact atau pratinjau HTML kalau ada), dan jangan pindah dulu ke platform lain. Jangan memakai connector seperti Figma kecuali nanti diminta.
+Kerjakan langsung sekarang dan hasilkan desainnya sampai selesai. Jangan bertanya balik, jangan menawarkan pilihan alat, dan jangan menunggu konfirmasi. Kalau ada yang belum jelas, ambil keputusan terbaikmu sendiri, lalu tulis asumsinya dalam beberapa baris di akhir. Buat desainnya langsung di sini, di platform tempat kamu membaca prompt ini, sebagai satu kanvas desain (misalnya artifact) yang bisa dilihat sekaligus. Susun seperti ini:
+- Paling kiri: satu halaman Spesifikasi yang merangkum brief, warna, aturan, dan ketentuan.
+- Di sebelahnya: layar-layar berdampingan dari kiri ke kanan. Kalau layarnya banyak, kelompokkan per tahap alur dengan judul bernomor (misalnya "1 · Buat akun dan lengkapi profil", "2 · Cari lowongan dan kirim lamaran"), satu baris per tahap.
+- Setiap layar diberi nomor urut dan nama singkat (01, 02, 03, dan seterusnya).
+
+Jangan pindah dulu ke platform lain, dan jangan memakai connector seperti Figma atau Paper kecuali nanti diminta.
 
 ${lines([
 
@@ -747,7 +752,12 @@ ${lines([
   }
   return `# Design brief
 
-Start now and produce the finished design. Do not ask questions back, do not offer a choice of tools, and do not wait for confirmation. If anything is unclear, make the best decision yourself and write your assumptions in a few lines at the end. Build the design right here, in the platform where you are reading this prompt (for example as an artifact or an HTML preview if you have one), and do not move to another platform yet. Do not use connectors such as Figma unless asked later.
+Start now and produce the finished design. Do not ask questions back, do not offer a choice of tools, and do not wait for confirmation. If anything is unclear, make the best decision yourself and write your assumptions in a few lines at the end. Build the design right here, in the platform where you are reading this prompt, as one design canvas (for example an artifact) that can be seen all at once. Lay it out like this:
+- Far left: one Specification page that sums up the brief, colours, rules, and requirements.
+- Next to it: the screens side by side from left to right. If there are many screens, group them by stage of the flow with numbered headings (for example "1 · Create an account and finish your profile", "2 · Find jobs and apply"), one row per stage.
+- Give every screen a running number and a short name (01, 02, 03, and so on).
+
+Do not move to another platform yet, and do not use connectors such as Figma or Paper unless asked later.
 
 ${lines([
   `**What to design:** ${w.what}`,
