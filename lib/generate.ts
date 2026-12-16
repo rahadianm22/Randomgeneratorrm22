@@ -546,10 +546,8 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
       ],
       full: [
         "Semua layar dalam alur, berurutan dari pertama kali dibuka sampai langkah terakhir. Sertakan tampilan untuk saat layar sedang memuat, ada yang gagal, masih kosong, atau sudah berhasil, di bagian yang memang membutuhkannya.",
-        "Komponen yang dipakai berulang dibuat sebagai komponen dengan varian (ukuran dan keadaan: biasa, disorot, ditekan, nonaktif, gagal), memakai auto layout, dan semua layer diberi nama yang rapi.",
-        "Warna, ukuran teks, jarak, dan sudut disimpan sebagai style atau variabel, lengkap dengan mode terang dan gelap.",
-        "File disusun per halaman: Sampul, Mulai di sini (cara pakai, font yang dipakai, lisensi), Gaya dasar, Komponen, dan Layar.",
-        "Gambar sampul dan beberapa gambar pratinjau untuk halaman jualan di marketplace seperti UI8 atau Gumroad.",
+        "Elemen yang dipakai berulang (tombol, kolom isian, kartu, daftar, dan sejenisnya) tampil seragam di semua layar, lengkap dengan keadaannya: biasa, disorot, ditekan, nonaktif, dan gagal.",
+        "Satu bagian gaya dasar: warna, ukuran teks, jarak, dan sudut yang dipakai, dengan tampilan terang dan gelap.",
         "Penjelasan singkat: apa yang ingin dicapai pengguna di tiap tahap, apa yang didahulukan, dan apa yang sengaja dihilangkan.",
       ],
     }[b.scope];
@@ -567,7 +565,7 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
         b.scope === "shot"
           ? "Layarnya harus terasa nyata: isi dengan data dan keadaan yang masuk akal, bukan layar kosong yang terlalu rapi."
           : b.scope === "full"
-            ? "Alurnya harus utuh: pengguna bisa pindah dari satu layar ke layar berikutnya tanpa ada langkah yang loncat. Karena untuk dijual, pakai hanya font, ikon, dan gambar yang lisensinya boleh dipakai untuk produk komersial."
+            ? "Alurnya harus utuh: pengguna bisa pindah dari satu layar ke layar berikutnya tanpa ada langkah yang loncat. Pakai hanya font, ikon, dan gambar yang lisensinya boleh dipakai untuk produk komersial."
             : "Alurnya harus utuh: pengguna bisa pindah dari satu layar ke layar berikutnya tanpa ada langkah yang loncat.",
       systemLine: sys
         ? [
@@ -581,12 +579,12 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
             .join("\n")
         : "",
       systemRule: sys
-        ? `Pakai komponen dan gaya dari ${sys.name} sebanyak mungkin. Kalau komponen yang dibutuhkan tidak ada, buat sendiri dengan gaya yang sama, dan jangan dicampur dengan library lain.${b.scope === "full" ? ` Sebelum dijual, cek dulu apakah lisensi ${sys.name} mengizinkannya.` : ""}`
+        ? `Pakai komponen dan gaya dari ${sys.name} sebanyak mungkin. Kalau komponen yang dibutuhkan tidak ada, buat sendiri dengan gaya yang sama, dan jangan dicampur dengan library lain.`
         : "",
       context: {
         shot: `Rancang satu layar terpenting dari ${task}, untuk ${platform} di kategori ${lcFirst(t.industry)}. Layar ini untuk dipamerkan, jadi buat sebagus mungkin, tetapi tetap anggap aturan dan penggunanya nyata.`,
         key: `Rancang layar-layar utama dari ${task}, untuk ${platform} di kategori ${lcFirst(t.industry)}. Ini hanya latihan, tetapi anggap aturan dan penggunanya nyata. Tantangannya: memilih layar yang paling penting dan mendesainnya dengan baik.`,
-        full: `Rancang seluruh alur ${task}, untuk ${platform} di kategori ${lcFirst(t.industry)}, sebagai UI kit yang siap dijual di marketplace seperti UI8 atau Gumroad. Anggap aturan dan penggunanya nyata. Tantangannya: mendesain dengan baik di dalam batasan yang tidak kamu pilih sendiri, lalu merapikan file-nya sampai layak dibeli orang.`,
+        full: `Rancang seluruh alur ${task}, untuk ${platform} di kategori ${lcFirst(t.industry)}, dengan standar UI kit komersial: lengkap, konsisten, dan bisa dipakai ulang. Anggap aturan dan penggunanya nyata. Tantangannya: mendesain dengan baik di dalam batasan yang tidak kamu pilih sendiri.`,
       }[b.scope],
       steps: {
         shot: [
@@ -600,13 +598,13 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
         full: [
           "Rancang alur lengkap, layar demi layar dan berurutan, dari pertama kali dibuka sampai langkah terakhir.",
           "Tampilkan juga saat layar sedang memuat, ada yang gagal, masih kosong, atau sudah berhasil, di bagian yang memang membutuhkannya.",
-          "Rapikan file-nya seperti UI kit: komponen dengan varian, style atau variabel untuk warna dan teks, mode terang dan gelap, dan halaman Mulai di sini untuk pembeli.",
+          "Jaga standar UI kit komersial: elemen yang sama tampil seragam di semua layar, dengan gaya dasar yang jelas dan tampilan terang dan gelap.",
         ],
       }[b.scope],
       success: {
         shot: "Orang yang melihat layarnya langsung paham apa yang sedang terjadi dan apa yang harus dilakukan, dan jelas terlihat bahwa aturannya dipatuhi.",
         key: "Orang yang melihatnya bisa mengikuti perjalanan dari layar pertama sampai tujuan tercapai tanpa penjelasan, dan jelas terlihat bahwa aturannya dipatuhi di setiap layar.",
-        full: "Orang yang melihatnya bisa mengikuti alur dari layar pertama sampai terakhir tanpa penjelasan, aturannya jelas dipatuhi di setiap layar, dan pembeli bisa langsung memakai ulang komponennya untuk proyeknya sendiri tanpa merapikan apa pun dulu.",
+        full: "Orang yang melihatnya bisa mengikuti alur dari layar pertama sampai terakhir tanpa penjelasan, aturannya jelas dipatuhi di setiap layar, dan elemen-elemennya cukup konsisten untuk dipakai ulang di proyek lain tanpa dirapikan lagi.",
       }[b.scope],
       skipFirst: {
         shot: "Layar lain selain layar yang dipilih",
@@ -631,10 +629,8 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
     ],
     full: [
       "Every screen of the flow, in order, from the first time it is opened to the last step. Include what the screen looks like while loading, when something goes wrong, when it is empty, and when it is done, wherever the flow needs them.",
-      "Anything used more than once is a component with variants (sizes and states: default, hover, pressed, disabled, error), built with auto layout, and every layer has a clear name.",
-      "Colours, text sizes, spacing, and corner radius are saved as styles or variables, with a light and a dark mode.",
-      "The file is organised in pages: Cover, Start here (how to use it, fonts used, licence), Foundations, Components, and Screens.",
-      "A cover image and a few preview images for a sales page on a marketplace such as UI8 or Gumroad.",
+      "Elements used more than once (buttons, inputs, cards, lists, and the like) look the same on every screen, with their states: default, hover, pressed, disabled, and error.",
+      "One foundations section: the colours, text sizes, spacing, and corner radius used, with a light and a dark look.",
       "A short explanation: what the person is trying to do at each stage, what each screen puts first, and what you chose to leave out.",
     ],
   }[b.scope];
@@ -652,7 +648,7 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
       b.scope === "shot"
         ? "The screen must feel real: fill it with believable data and states, not a too-tidy empty screen."
         : b.scope === "full"
-          ? "The flow must hold together: a person can move from each screen to the next with no missing step. Because it is for sale, use only fonts, icons, and images whose licence allows commercial products."
+          ? "The flow must hold together: a person can move from each screen to the next with no missing step. Use only fonts, icons, and images whose licence allows commercial products."
           : "The flow must hold together: a person can move from each screen to the next with no missing step.",
     systemLine: sys
       ? [
@@ -666,12 +662,12 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
           .join("\n")
       : "",
     systemRule: sys
-      ? `Use components and styling from ${sys.name} as much as you can. If a component you need is missing, build it in the same style, and do not mix in another library.${b.scope === "full" ? ` Before selling it, check that the ${sys.name} licence allows that.` : ""}`
+      ? `Use components and styling from ${sys.name} as much as you can. If a component you need is missing, build it in the same style, and do not mix in another library.`
       : "",
     context: {
       shot: `Design the single most important screen of ${task}, as a ${platform} in the ${lcFirst(t.industry)} category. It is meant to be shown off, so make it as good as you can, but still treat the rule and the people using it as real.`,
       key: `Design the key screens of ${task}, as a ${platform} in the ${lcFirst(t.industry)} category. This is practice, but treat the rule and the people using it as real. The point is choosing the screens that matter and designing them well.`,
-      full: `Design the whole flow of ${task}, as a ${platform} in the ${lcFirst(t.industry)} category, as a UI kit ready to sell on a marketplace such as UI8 or Gumroad. Treat the rule and the people using it as real. The point is designing well inside a limit you did not choose, then tidying the file until someone would pay for it.`,
+      full: `Design the whole flow of ${task}, as a ${platform} in the ${lcFirst(t.industry)} category, to the standard of a commercial UI kit: complete, consistent, and reusable. Treat the rule and the people using it as real. The point is designing well inside a limit you did not choose.`,
     }[b.scope],
     steps: {
       shot: [
@@ -685,13 +681,13 @@ function scopeWords(b: Brief, t: BriefText, lang: Lang) {
       full: [
         "Design the complete flow, screen by screen and in order, from the first time it is opened to the final step.",
         "Also show what the screen looks like while loading, when something goes wrong, when it is empty, and when it is done, wherever the flow needs them.",
-        "Tidy the file like a UI kit: components with variants, styles or variables for colour and text, light and dark modes, and a Start here page for buyers.",
+        "Hold it to the standard of a commercial UI kit: the same element looks the same on every screen, with clear foundations and a light and a dark look.",
       ],
     }[b.scope],
     success: {
       shot: "Someone looking at the screen understands at once what is happening and what to do next, and can see the rule was really followed.",
       key: "Someone looking at it can follow the journey from the first screen to the goal without any explanation, and can see the rule was really followed on every screen.",
-      full: "Someone looking at it can follow the flow from the first screen to the last without any explanation, the rule is clearly followed on every screen, and a buyer can reuse the components in their own project without tidying anything first.",
+      full: "Someone looking at it can follow the flow from the first screen to the last without any explanation, the rule is clearly followed on every screen, and the elements are consistent enough to reuse in another project without tidying them first.",
     }[b.scope],
     skipFirst: {
       shot: "Any screen other than the one you chose",
@@ -712,7 +708,10 @@ export function buildPrompt(b: Brief, lang: Lang): string {
   if (lang === "id") {
     return `# Brief desain
 
+Kerjakan langsung sekarang dan hasilkan desainnya sampai selesai. Jangan bertanya balik, jangan menawarkan pilihan alat, dan jangan menunggu konfirmasi. Kalau ada yang belum jelas, ambil keputusan terbaikmu sendiri, lalu tulis asumsinya dalam beberapa baris di akhir. Pakai alat atau format apa pun yang tersedia di tempatmu untuk menghasilkan desain yang bisa dilihat dan dipakai.
+
 ${lines([
+
   `**Yang perlu didesain:** ${w.what}`,
   `**Kategori dan platform:** ${t.industry}, ${t.platform}`,
   `**Pengguna:** ${t.audience}`,
@@ -741,6 +740,8 @@ ${lines([
 ])}`;
   }
   return `# Design brief
+
+Start now and produce the finished design. Do not ask questions back, do not offer a choice of tools, and do not wait for confirmation. If anything is unclear, make the best decision yourself and write your assumptions in a few lines at the end. Use whatever tool or format you have available to produce a design that can be seen and used.
 
 ${lines([
   `**What to design:** ${w.what}`,
