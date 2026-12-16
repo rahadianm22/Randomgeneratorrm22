@@ -15,7 +15,7 @@ import {
   type ColorChoice,
   type HarmonyChoice,
 } from "@/lib/colors";
-import { NO_SYSTEM, SCOPES, SYSTEMS, type Scope, type SystemChoice } from "@/lib/systems";
+import { SCOPES, SYSTEMS, type Scope, type SystemChoice } from "@/lib/systems";
 
 export type Options = {
   level: Exclude<Level, "crazy">;
@@ -32,7 +32,7 @@ export const DEFAULT_OPTIONS: Options = {
   platforms: [],
   categories: [],
   scope: "full",
-  system: NO_SYSTEM,
+  system: "random",
   primary: "free",
   harmony: "random",
 };
@@ -52,7 +52,7 @@ export function restoreOptions(raw: unknown): Options {
       r.system === "random" ||
       (typeof r.system === "number" && r.system >= 0 && r.system < SYSTEMS.length)
         ? r.system
-        : NO_SYSTEM,
+        : "random",
     primary: r.primary === "random" || isHex(r.primary) ? r.primary : "free",
     harmony: r.harmony && HARMONIES.includes(r.harmony as never) ? r.harmony : "random",
   };
@@ -63,7 +63,7 @@ export const activeFilters = (o: Options) =>
   o.categories.length +
   (o.level === "normal" ? 0 : 1) +
   (o.scope === "full" ? 0 : 1) +
-  (o.system === NO_SYSTEM ? 0 : 1) +
+  (o.system === "random" ? 0 : 1) +
   (o.primary === "free" ? 0 : 1) +
   (o.primary !== "free" && o.harmony !== "random" ? 1 : 0);
 
@@ -257,12 +257,6 @@ export default function DrawOptions({
         <legend className="text-sm font-semibold">{t.systemLabel}</legend>
         <p className="mt-1 text-sm text-muted">{t.systemHint}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Chip
-            on={options.system === NO_SYSTEM}
-            onClick={() => onChange({ ...options, system: NO_SYSTEM })}
-          >
-            {t.noSystem}
-          </Chip>
           <Chip
             on={options.system === "random"}
             onClick={() => onChange({ ...options, system: "random" })}
