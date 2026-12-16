@@ -103,6 +103,12 @@ const TASK_PLATFORMS: number[][] = [
   [0, 1, 3, 6], // photo book
   [0, 1, 5], // shared bike
   [0, 1, 2, 3], // community group
+  [0, 1, 3], // opening a digital wedding invitation
+  [0, 1, 2, 3], // making a digital wedding invitation
+  [0, 1, 3], // digital wedding gift
+  [0, 3, 4], // guest check-in at the venue
+  [1, 2, 3], // running a wedding as an organiser
+  [0, 1, 3, 6], // watching a wedding from far away
 ];
 
 // Constraints that only make sense on some platforms, as
